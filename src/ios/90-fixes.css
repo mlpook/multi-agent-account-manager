@@ -107,3 +107,64 @@
 :root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-critical > .ios-swipe-body {
   background: #331a1a;
 }
+
+/* 6) 平台筛选：≤4 段用 shell 的滑块分段控件；≥5 段改成横向滚动胶囊，
+      否则 8 个平台会把文字挤成「Muse InstinctGrok Bo」 */
+.wx-mobile
+  .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5))::before,
+.wx-mobile
+  .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5))::after {
+  display: none !important;
+  content: none !important;
+}
+
+.wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5)) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 16px 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wx-mobile
+  .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5))::-webkit-scrollbar {
+  display: none;
+}
+
+.wx-mobile
+  .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5))
+  > .wx-chat-filter-pill {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 14px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ios-card-bg);
+  border: 1px solid var(--ios-separator-thin);
+  color: var(--ios-label);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wx-mobile
+  .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5))
+  > .wx-chat-filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* 7) QA P0：分组头排序箭头命中区只有 16×11、对比度 1.7:1 */
+.wx-mobile .reorder-stack .reorder-btn {
+  min-width: 32px;
+  min-height: 22px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ios-label-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

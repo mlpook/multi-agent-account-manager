@@ -248,6 +248,10 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
   let active = false;
   let swiping = false;
   let longPressTimer = 0;
+  /** 当前手势来源：部分 Android WebView 只稳定派发 touch 事件，这里双通道兜底 */
+  let source: "pointer" | "touch" | null = null;
+
+  const max = ACTION_W * actionCount;
 
   const clearLongPress = () => {
     if (longPressTimer) {
@@ -256,16 +260,11 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
     }
   };
 
-  const onDown = (ev: PointerEvent) => {
-    if (ev.pointerType === "mouse" && ev.button !== 0) return;
-    const target = ev.target as HTMLElement | null;
-    // 行内按钮 / 拖拽手柄 / 「⋯」交给它们自己的逻辑
-    if (target?.closest(INTERACTIVE_SKIP)) return;
-    if (!document.contains(row)) return;
-
-    startX = ev.clientX;
-    startY = ev.clientY;
-    baseX = row.dataset.iosOpen === "1" ? -ACTION_W * actionCount : 0;
+  const begin = (x: number, y: number): boolean => {
+    if (!document.contains(row)) return false;
+    startX = x;
+    startY = y;
+    baseX = row.dataset.iosOpen === "1" ? -max : 0;
     active = true;
     swiping = false;
     clearLongPress();
@@ -277,46 +276,45 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
       haptic(10);
       openRowSheet(row);
     }, LONG_PRESS_MS);
+    return true;
   };
 
-  const onMove = (ev: PointerEvent) => {
-    if (!active) return;
-    const dx = ev.clientX - startX;
-    const dy = ev.clientY - startY;
+  /** 返回 true 表示这一帧应该阻止默认行为（已确认是横滑） */
+  const move = (x: number, y: number): boolean => {
+    if (!active) return false;
+    const dx = x - startX;
+    const dy = y - startY;
 
     if (!swiping) {
       if (Math.abs(dx) > SWIPE_START_PX && Math.abs(dx) > Math.abs(dy) * DIRECTION_LOCK) {
         if (actionCount === 0) {
           active = false;
           clearLongPress();
-          return;
+          return false;
         }
         swiping = true;
         clearLongPress();
         body.classList.add("is-dragging");
         if (openRow && openRow !== row) closeRow(openRow);
       } else if (Math.abs(dy) > LONG_PRESS_CANCEL_PX) {
-        // 竖向优先：放弃本次手势，把滚动交还给页面
         active = false;
         clearLongPress();
-        return;
+        return false;
       }
-      if (!swiping) return;
+      if (!swiping) return false;
     }
 
-    const max = ACTION_W * actionCount;
-    const raw = baseX + dx;
-    let next = raw;
-    if (raw > 0) {
-      // 已闭合还继续右拉：阻尼回弹感
-      next = Math.min(raw * DAMPING, 16);
-    } else if (raw < -max) {
-      next = -max - Math.min((-max - raw) * DAMPING, OVERDRAG_MAX_PX);
+    let next = baseX + dx;
+    if (next > 0) {
+      next = Math.min(next * DAMPING, 16);
+    } else if (next < -max) {
+      next = -max - Math.min((-max - next) * DAMPING, OVERDRAG_MAX_PX);
     }
     body.style.transform = `translateX(${next}px)`;
+    return true;
   };
 
-  const onUp = () => {
+  const finish = () => {
     clearLongPress();
     if (!active) return;
     active = false;
@@ -324,7 +322,6 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
     if (!swiping) return;
     swiping = false;
 
-    const max = ACTION_W * actionCount;
     const current = readTranslateX(body);
     const shouldOpen = current < -max * OPEN_RATIO;
     body.style.transform = shouldOpen ? `translateX(${-max}px)` : "translateX(0)";
@@ -335,14 +332,72 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
     } else if (openRow === row) {
       openRow = null;
     }
+    // 滑动结束后短暂抑制误触点击（进号 / 进群）
     suppressUntil.set(row, Date.now() + CLICK_SUPPRESS_MS);
   };
 
-  row.addEventListener("pointerdown", onDown, { passive: true });
-  row.addEventListener("pointermove", onMove, { passive: true });
-  row.addEventListener("pointerup", onUp, { passive: true });
-  row.addEventListener("pointercancel", onUp, { passive: true });
+  const tapTarget = (target: EventTarget | null): boolean => {
+    const el = target as HTMLElement | null;
+    return Boolean(el?.closest(INTERACTIVE_SKIP));
+  };
 
+  /* ---------------- pointer 通道 ---------------- */
+  const onPointerDown = (ev: PointerEvent) => {
+    if (source === "touch") return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (tapTarget(ev.target)) return;
+    source = "pointer";
+    if (!begin(ev.clientX, ev.clientY)) source = null;
+  };
+
+  const onPointerMove = (ev: PointerEvent) => {
+    if (source !== "pointer") return;
+    move(ev.clientX, ev.clientY);
+  };
+
+  const onPointerUp = () => {
+    if (source !== "pointer") return;
+    source = null;
+    finish();
+  };
+
+  /* ---------------- touch 通道（Android WebView 兜底） ---------------- */
+  const touchPoint = (ev: TouchEvent): Touch | null =>
+    ev.touches[0] ?? ev.changedTouches[0] ?? null;
+
+  const onTouchStart = (ev: TouchEvent) => {
+    if (source === "pointer") return;
+    if (tapTarget(ev.target)) return;
+    const point = touchPoint(ev);
+    if (!point) return;
+    source = "touch";
+    if (!begin(point.clientX, point.clientY)) source = null;
+  };
+
+  const onTouchMove = (ev: TouchEvent) => {
+    if (source !== "touch") return;
+    const point = touchPoint(ev);
+    if (!point) return;
+    if (move(point.clientX, point.clientY) && ev.cancelable) {
+      // 确认是横滑后接管手势，同时挡掉浏览器合成的点击
+      ev.preventDefault();
+    }
+  };
+
+  const onTouchEnd = () => {
+    if (source !== "touch") return;
+    source = null;
+    finish();
+  };
+
+  row.addEventListener("pointerdown", onPointerDown, { passive: true });
+  row.addEventListener("pointermove", onPointerMove, { passive: true });
+  row.addEventListener("pointerup", onPointerUp, { passive: true });
+  row.addEventListener("pointercancel", onPointerUp, { passive: true });
+  row.addEventListener("touchstart", onTouchStart, { passive: true });
+  row.addEventListener("touchmove", onTouchMove, { passive: false });
+  row.addEventListener("touchend", onTouchEnd, { passive: true });
+  row.addEventListener("touchcancel", onTouchEnd, { passive: true });
 }
 
 /* ------------------------------------------------------------ 增强挂载 */

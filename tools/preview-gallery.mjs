@@ -59,6 +59,12 @@ function log(...args) {
   console.log("[gallery]", ...args);
 }
 
+function stamp() {
+  const d = new Date();
+  const p = (v) => String(v).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} (+08)`;
+}
+
 function pad2(n) {
   return String(n).padStart(2, "0");
 }
@@ -565,7 +571,16 @@ async function ensureSheetOpen(page) {
 // ---------------------------------------------------------------- 审计（页内）
 
 const AUDIT_FN = function auditPage(label) {
+  // 非渲染节点：<style data-vite-dev-id>、脚本、meta 也会带 data-*，但不是控件
+  const SKIP = /^(STYLE|SCRIPT|LINK|META|TITLE|HEAD|TEMPLATE|NOSCRIPT|BR|HTML|BODY)$/;
   const kebab = (s) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+  // 选择器里优先用「这个按钮是干什么的」那个 key，而不是 data-provider-id 这类通用键
+  const KEY_PRIORITY = [
+    "renameUuid", "removeUuid", "toggleLightweightUuid", "copyCookieUuid", "moveUuid",
+    "reloadUuid", "editGroupId", "deleteGroupId", "selectGroupId", "toggleQqGroup",
+    "mobileTab", "quickAddProvider", "deleteCustomProvider", "moveGroupId",
+    "moveProviderId", "moveDir", "mobileExtChatId", "switchUuid", "providerId",
+  ];
   const seg = (el) => {
     if (el.id) return `#${el.id}`;
     const keys = Object.keys(el.dataset || {}).filter((k) => {
@@ -573,7 +588,8 @@ const AUDIT_FN = function auditPage(label) {
       return v != null && v !== "" && String(v).length <= 48;
     });
     if (keys.length) {
-      const k = keys[0];
+      const preferred = KEY_PRIORITY.find((k) => keys.includes(k));
+      const k = preferred || keys[0];
       return `${el.tagName.toLowerCase()}[data-${kebab(k)}="${el.dataset[k]}"]`;
     }
     const cls = Array.from(el.classList || [])
@@ -648,6 +664,7 @@ const AUDIT_FN = function auditPage(label) {
   const seen = new Set();
   const nodes = document.querySelectorAll("*");
   for (const el of nodes) {
+    if (SKIP.test(el.tagName)) continue;
     const keys = Object.keys(el.dataset || {});
     const interactive = isInteractive(el);
     if (keys.length === 0 && !interactive) continue;
@@ -659,12 +676,14 @@ const AUDIT_FN = function auditPage(label) {
 
     const cs = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
-    const reason = [];
-    if (cs.display === "none") reason.push("display:none");
-    if (cs.visibility === "hidden" || cs.visibility === "collapse") reason.push("visibility:hidden");
-    if (parseFloat(cs.opacity || "1") < 0.05) reason.push("opacity:0");
-    if (rect.width < 1 || rect.height < 1 || el.getClientRects().length === 0) reason.push("零尺寸");
-    if (cs.pointerEvents === "none") reason.push("pointer-events:none");
+    // blocking = 真的被 CSS 藏起来；soft = 只是不在这一屏（可滚动/被固定层压住）
+    const blocking = [];
+    const soft = [];
+    if (cs.display === "none") blocking.push("display:none");
+    if (cs.visibility === "hidden" || cs.visibility === "collapse") blocking.push("visibility:hidden");
+    if (parseFloat(cs.opacity || "1") < 0.05) blocking.push("opacity:0");
+    if (rect.width < 1 || rect.height < 1 || el.getClientRects().length === 0) blocking.push("零尺寸");
+    if (cs.pointerEvents === "none") blocking.push("pointer-events:none");
     const inViewport =
       rect.width > 0 &&
       rect.height > 0 &&
@@ -672,19 +691,21 @@ const AUDIT_FN = function auditPage(label) {
       rect.right > 0 &&
       rect.top < window.innerHeight &&
       rect.left < window.innerWidth;
-    if (rect.width > 0 && rect.height > 0 && !inViewport) reason.push("视口外");
+    if (rect.width > 0 && rect.height > 0 && !inViewport) soft.push("视口外");
     const clip = clippedBy(el);
-    if (clip) reason.push(`被裁切:${clip}`);
+    if (clip) soft.push(`被裁切:${clip}`);
     if (inViewport && rect.width >= 1 && rect.height >= 1) {
       const cx = Math.min(Math.max(rect.left + rect.width / 2, 0), window.innerWidth - 1);
       const cy = Math.min(Math.max(rect.top + rect.height / 2, 0), window.innerHeight - 1);
       const top = document.elementFromPoint(cx, cy);
-      if (!top) reason.push("被遮挡");
+      if (!top) soft.push("被遮挡");
       else if (!(top === el || el.contains(top) || top.contains(el))) {
-        reason.push(`被遮挡:${seg(top)}`);
+        soft.push(`被遮挡:${seg(top)}`);
       }
     }
+    const reason = [...blocking, ...soft];
     const visible = reason.length === 0;
+    const reachable = blocking.length === 0;
     const alt = alternative(el);
     items.push({
       page: label,
@@ -699,9 +720,12 @@ const AUDIT_FN = function auditPage(label) {
         h: Math.round(rect.height),
       },
       visible,
+      reachable,
+      blocking,
+      soft,
       reason,
       alt,
-      risk: !visible && !alt,
+      risk: blocking.length > 0 && !alt,
     });
   }
 
@@ -900,7 +924,7 @@ async function writeIndex({ shots, warnings, cdp, elapsed }) {
   lines.push("# 预览截图索引");
   lines.push("");
   lines.push(
-    `由 \`node tools/preview-gallery.mjs\` 生成 · ${new Date().toISOString()} · 耗时 ${(elapsed / 1000).toFixed(1)}s`
+    `由 \`node tools/preview-gallery.mjs\` 生成 · ${stamp()} · 耗时 ${(elapsed / 1000).toFixed(1)}s`
   );
   lines.push("");
   lines.push(
@@ -984,7 +1008,7 @@ function hiddenTable(items) {
   rows.push("| --- | --- | --- | --- |");
   for (const i of items) {
     rows.push(
-      `| \`${mdCell(i.selector, 80)}\` | ${mdCell(i.text, 30)} | ${mdCell(i.reason.join("; "), 46)} | ${mdCell(i.alt, 40)} |`
+      `| \`${mdCell(i.selector, 80)}\` | ${mdCell(i.text, 30)} | ${mdCell(i.blocking.join("; "), 46)} | ${mdCell(i.alt, 40)} |`
     );
   }
   return rows;
@@ -993,7 +1017,8 @@ function hiddenTable(items) {
 async function writeControls({ auditContacts, auditMe, cdp }) {
   const all = [...auditContacts.items, ...auditMe.items];
   const visible = all.filter((i) => i.visible);
-  const hiddenAlt = all.filter((i) => !i.visible && i.alt);
+  const scrollOnly = all.filter((i) => i.reachable && !i.visible);
+  const hiddenAlt = all.filter((i) => !i.reachable && i.alt);
   const risk = all.filter((i) => i.risk);
   const dataOnly = all.filter((i) => i.dataKeys.length > 0);
 
@@ -1001,7 +1026,7 @@ async function writeControls({ auditContacts, auditMe, cdp }) {
   lines.push("# 控件可达性审计");
   lines.push("");
   lines.push(
-    `由 \`node tools/preview-gallery.mjs\` 生成 · ${new Date().toISOString()} · 视口 390×844 · 语言 zh-CN`
+    `由 \`node tools/preview-gallery.mjs\` 生成 · ${stamp()} · 视口 390×844 · 语言 zh-CN`
   );
   lines.push("");
   lines.push("## 判定方法");
@@ -1015,8 +1040,13 @@ async function writeControls({ auditContacts, auditMe, cdp }) {
   lines.push("5. `document.elementFromPoint(中心点)` 命中自身、自身后代或自身祖先（排除被遮罩/浮层盖住）。");
   lines.push("");
   lines.push(
-    "`RISK` = 不满足可见性 **且** 找不到替代入口（无 `⋯` 按钮、不在 `.ios-sheet` 动作表内、不在 `左滑动作块` 里、不是固定底栏）。"
+    "两个维度分开统计，避免把「在下一屏」误判成「被隐藏」："
   );
+  lines.push("");
+  lines.push("- **blocking**（真隐藏）：`display:none` / `visibility:hidden` / `opacity:0` / 零尺寸 / `pointer-events:none`；");
+  lines.push("- **soft**（只是不在这一屏）：视口外、被滚动容器裁切、被固定层（底栏 / 遮罩）压住 —— 滚一下或关掉浮层就能到。");
+  lines.push("");
+  lines.push("`RISK` = 存在 **blocking** 且找不到替代入口（无 `⋯` 按钮、不在 `.ios-sheet` 动作表内、不在 `左滑动作块` 里、不是固定底栏）。");
   lines.push("");
   lines.push("## 汇总");
   lines.push("");
@@ -1024,9 +1054,10 @@ async function writeControls({ auditContacts, auditMe, cdp }) {
   lines.push("| --- | --- |");
   lines.push(`| 采样元素（含 data-* 的可点元素 + 无 data 的 button/a） | ${all.length} |`);
   lines.push(`| 其中带 data-* 的 | ${dataOnly.length} |`);
-  lines.push(`| 可见 | ${visible.length} |`);
-  lines.push(`| 隐藏但有替代入口 | ${hiddenAlt.length} |`);
-  lines.push(`| **RISK（隐藏且无替代入口）** | **${risk.length}** |`);
+  lines.push(`| 完全可见（当前屏） | ${visible.length} |`);
+  lines.push(`| 仅需滚动 / 关浮层即达（soft） | ${scrollOnly.length} |`);
+  lines.push(`| 被 CSS 隐藏但有替代入口 | ${hiddenAlt.length} |`);
+  lines.push(`| **RISK（被隐藏且无替代入口）** | **${risk.length}** |`);
   lines.push(`| 运行时异常 | ${cdp.pageErrors.length} |`);
   lines.push(`| console.error | ${cdp.consoleErrors.length} |`);
   lines.push("");
@@ -1040,7 +1071,7 @@ async function writeControls({ auditContacts, auditMe, cdp }) {
     lines.push("| --- | --- | --- | --- |");
     for (const i of risk) {
       lines.push(
-        `| ${mdCell(i.page, 18)} | \`${mdCell(i.selector, 78)}\` | ${mdCell(i.text, 30)} | ${mdCell(i.reason.join("; "), 46)} |`
+        `| ${mdCell(i.page, 18)} | \`${mdCell(i.selector, 78)}\` | ${mdCell(i.text, 30)} | ${mdCell(i.blocking.join("; "), 46)} |`
       );
     }
   }
@@ -1070,6 +1101,23 @@ async function writeControls({ auditContacts, auditMe, cdp }) {
   lines.push(...visibleTable(visible.filter((i) => i.page.startsWith("我页"))));
   lines.push("");
 
+  lines.push("## 仅需滚动即可达（soft，不算隐藏）");
+  lines.push("");
+  lines.push("这些控件没有被 CSS 隐藏，只是当前屏幕外或被滚动容器裁切；真机上滚动就能看到，列出供核对信息架构是否太深。");
+  lines.push("");
+  if (scrollOnly.length === 0) {
+    lines.push("无。");
+  } else {
+    lines.push("| 页面 | 选择器 | 文案 | 原因 |");
+    lines.push("| --- | --- | --- | --- |");
+    for (const i of scrollOnly) {
+      lines.push(
+        `| ${mdCell(i.page, 18)} | \`${mdCell(i.selector, 78)}\` | ${mdCell(i.text, 34)} | ${mdCell(i.soft.join("; "), 44)} |`
+      );
+    }
+  }
+  lines.push("");
+
   lines.push("## 隐藏但有替代入口");
   lines.push("");
   const hiddenContacts = hiddenAlt.filter((i) => i.page.startsWith("联系人"));
@@ -1088,7 +1136,8 @@ async function writeControls({ auditContacts, auditMe, cdp }) {
   lines.push("## 局限");
   lines.push("");
   lines.push("- 只采样「联系人页（Muse 组展开）」与「我页」两个静态快照；弹窗（modal）、动作表内部、其它分组未展开时的控件不计入。");
-  lines.push("- 「视口外」被计为不可见：这是截图视角，不是真实不可达；报告里已单列，不会误判成 RISK。");
+  lines.push("- 「视口外 / 被滚动容器裁切」归入 soft（需滚动可达），不计入 RISK，避免把「下一屏」当成「不可达」。");
+  lines.push("- 只统计 DOM 里真实存在的元素：手机端根本没渲染出来的桌面专属按钮（如复制 Cookie、强制刷新）不在表内，见 qa/report.md 对应条目。");
   lines.push("- `elementFromPoint` 只能验证「采样瞬间」的遮挡，动画期间（260ms 入退场）不覆盖。");
   lines.push("");
   await writeFile(path.join(QA_DIR, "controls.md"), lines.join("\n"), "utf8");
