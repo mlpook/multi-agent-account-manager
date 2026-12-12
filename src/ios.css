@@ -1038,3 +1038,260 @@ select:focus {
 .wx-list-scroll {
   padding: 6px 10px 16px;
 }
+
+/* =============================================================================
+ * 二、wx-mobile 结构层覆盖
+ * 上游用 `.wx-mobile .xxx` 压过普通类名，这里用同等前缀 + 后加载取胜。
+ * ========================================================================== */
+
+.wx-mobile .wx-mob-header {
+  height: auto;
+  min-height: 52px;
+  padding: 6px 16px 2px;
+  background: transparent;
+  border-bottom: none;
+}
+
+.wx-mobile .wx-mob-header .mobile-im-title {
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+  color: var(--ios-label);
+}
+
+.wx-mobile .wx-mob-search-bar {
+  margin: 6px 16px 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--ios-radius-field);
+  background: var(--ios-fill-quaternary);
+  border: none;
+}
+
+.wx-chat-filter-bar.is-mobile {
+  background: transparent;
+  border-bottom: none;
+  padding: 0 16px 10px;
+  gap: 8px;
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--ios-card-bg);
+  color: var(--ios-label);
+  border: 1px solid var(--ios-separator-thin);
+  box-shadow: none;
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-config-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ios-card-bg);
+  color: var(--ios-label-2);
+  border: 1px solid var(--ios-separator-thin);
+}
+
+/* 会话列表：整块内嵌圆角卡片 */
+.wx-mobile .wx-mob-chat-list {
+  margin: 0 12px 16px;
+  border: none;
+  border-radius: var(--ios-radius-card);
+  overflow: hidden;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .wx-mob-chat-row {
+  padding: 11px 14px;
+  background: var(--ios-card-bg);
+  border-radius: 0;
+}
+
+.wx-mobile .wx-mob-chat-row + .wx-mob-chat-row::after {
+  left: 72px;
+  right: 0;
+  height: 0.5px;
+  background: var(--ios-separator-thin);
+}
+
+.wx-mobile .wx-mob-chat-row:active {
+  background: var(--ios-card-press);
+}
+
+.wx-mobile .wx-mob-chat-row.active {
+  background: var(--primary-soft);
+}
+
+/* 联系人：分组卡片 + 组内分隔线 */
+.wx-mobile .qq-group-list {
+  padding: 0 12px 20px;
+  gap: 10px;
+}
+
+.wx-mobile .qq-section {
+  border-radius: var(--ios-radius-card);
+  border: none;
+  overflow: hidden;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .qq-section-head {
+  padding: 12px 14px;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .qq-section-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.wx-mobile .qq-section-count {
+  font-size: 15px;
+  color: var(--ios-label-2);
+}
+
+.wx-mobile .qq-section-body {
+  padding: 0;
+  gap: 0;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .qq-group-item,
+.wx-mobile .qq-ext-item {
+  border-radius: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  background: var(--ios-card-bg);
+  padding: 10px 14px;
+}
+
+.wx-mobile .qq-group-item:last-child,
+.wx-mobile .qq-ext-item:last-child {
+  border-bottom: none;
+}
+
+/* 账号行在分组卡片里：不再自带圆角/白底 */
+.wx-mobile .account-row {
+  border-radius: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  background: var(--ios-card-bg);
+  padding: 10px 14px;
+  box-shadow: none;
+}
+
+.wx-mobile .account-row:last-child {
+  border-bottom: none;
+}
+
+.wx-mobile .account-row.active {
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 0 0 var(--primary);
+}
+
+.wx-mobile .account-row.alert-extra {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-purple);
+}
+
+.wx-mobile .account-row.alert-low {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-orange);
+}
+
+.wx-mobile .account-row.alert-critical {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-red);
+}
+
+/* 我的页：分组卡片 */
+.wx-mobile .me-scroll-content {
+  padding: 4px 12px 24px;
+  gap: 0;
+}
+
+.wx-mobile .me-profile-card {
+  border-radius: var(--ios-radius-card);
+  border: none;
+  background: var(--ios-card-bg);
+  padding: 14px;
+}
+
+.wx-mobile .me-profile-logo {
+  border-radius: 12px;
+}
+
+.wx-mobile .me-section {
+  border-radius: var(--ios-radius-card);
+  border: none;
+  overflow: hidden;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .me-section-title {
+  padding: 0 4px 7px;
+  margin-top: 18px;
+  color: var(--ios-label-2);
+}
+
+.wx-mobile .me-cell {
+  padding: 11px 14px;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .me-cell + .me-cell::after {
+  left: 54px;
+  right: 0;
+  height: 0.5px;
+  background: var(--ios-separator-thin);
+}
+
+/* 左滑容器在分组卡片内不要额外圆角 */
+.ios-swipe-body {
+  background: transparent;
+  border-radius: inherit;
+}
+
+/* 账号名优先：移动端不再为徽章让位 */
+.mobile-shell .account-alias {
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.mobile-shell .account-alias-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+/* 代理徽章在小屏太吵，收起（代理信息在账号设置里） */
+.mobile-shell .account-alias-row > .proxy-badge:not(.lightweight-pill) {
+  display: none;
+}
+
+.mobile-shell .account-alias-row > .lightweight-pill,
+.mobile-shell .account-alias-row > .timezone-pill,
+.mobile-shell .account-alias-row > .quota-warning-badge {
+  flex-shrink: 0;
+}
+
+/* 账号名不参与压缩，宁可让后面的徽章被裁掉 */
+.mobile-shell .account-alias {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+
+.mobile-shell .account-alias-row {
+  gap: 4px;
+}
