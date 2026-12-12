@@ -446,6 +446,9 @@ body {
   border-radius: inherit;
   touch-action: pan-y;
   isolation: isolate;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .wx-mobile .ios-swipe-body {
@@ -540,6 +543,24 @@ body {
 
 .wx-mobile .wx-mob-chat-row.ios-swipe-host.active .ios-swipe-body {
   background: var(--primary-soft);
+}
+
+/* 账号行的左侧状态条画在 body 上，否则会被 body 底色盖掉 */
+.wx-mobile .account-row.ios-swipe-host.active .ios-swipe-body {
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 0 0 var(--primary);
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-extra .ios-swipe-body {
+  box-shadow: inset 3px 0 0 0 var(--ios-purple);
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-low .ios-swipe-body {
+  box-shadow: inset 3px 0 0 0 var(--ios-orange);
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-critical .ios-swipe-body {
+  box-shadow: inset 3px 0 0 0 var(--ios-red);
 }
 
 
@@ -927,4 +948,14 @@ body {
   font-size: 13px;
   color: var(--ios-label-2);
   text-align: left;
+}
+
+/* 特异性高于集成修补层，保证空分组精确收成 36px 一行 */
+.wx-mobile .qq-section-body:has(> .qq-empty-hint:only-child) > .qq-empty-hint {
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ios-label-2);
 }

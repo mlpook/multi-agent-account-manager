@@ -1,0 +1,109 @@
+/* =============================================================================
+ * 90-fixes.css — Lead 集成修补（最后加载，专治跨文件组合出来的问题）
+ * 只放「某两个文件各自没错、合起来错」的规则，不改队友文件。
+ * ========================================================================== */
+
+/* 1) 变量别名：早期版本用过 --ios-fill-tertiary / -quaternary，tokens 里没有 */
+:root {
+  --ios-fill-tertiary: var(--ios-fill-2);
+  --ios-fill-quaternary: var(--ios-fill-3);
+  --ios-fill-secondary: var(--ios-fill-2);
+}
+
+/* 2) 左滑：账号行的 bg 是半透明 primary-soft，body 用 inherit 会透出后面的动作块。
+      改成实色底，body 再用 inherit 就完全不透了。 */
+.wx-mobile .account-row.ios-swipe-host.active {
+  background: #e9f2ff;
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-extra {
+  background: #f5efff;
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-low {
+  background: #fff7e6;
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-critical {
+  background: #ffefee;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.active {
+  background: #14263c;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-extra {
+  background: #241a33;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-low {
+  background: #2b2317;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-critical {
+  background: #331a1a;
+}
+
+/* 普通（非高亮）账号行也保证 body 不透明 */
+.wx-mobile .account-row.ios-swipe-host .ios-swipe-body {
+  background: inherit;
+}
+
+/* 3) 空分组：只有「暂无账号」时不要留一整块高度 */
+.wx-mobile .qq-section-body:has(> .qq-empty-hint:only-child) {
+  padding: 0 14px;
+}
+
+.wx-mobile .qq-section-body > .qq-empty-hint:only-child {
+  min-height: 0;
+  padding: 10px 0 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ios-label-3);
+}
+
+/* 4) 会话行左滑时 body 必须盖住动作块（行本身是白底，这里兜底） */
+.wx-mobile .wx-mob-chat-row.ios-swipe-host > .ios-swipe-body,
+.wx-mobile .qq-group-item.ios-swipe-host > .ios-swipe-body {
+  background: var(--ios-card-bg);
+}
+
+/* 5) 状态高亮时 body 也必须是不透明实色（--primary-soft 是 rgba，动作块会透出来） */
+.wx-mobile .account-row.ios-swipe-host.active > .ios-swipe-body {
+  background: #e9f2ff;
+  box-shadow: inset 3px 0 0 0 var(--primary);
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-extra > .ios-swipe-body {
+  background: #f5efff;
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-low > .ios-swipe-body {
+  background: #fff7e6;
+}
+
+.wx-mobile .account-row.ios-swipe-host.alert-critical > .ios-swipe-body {
+  background: #ffefee;
+}
+
+.wx-mobile .wx-mob-chat-row.ios-swipe-host.active > .ios-swipe-body,
+.wx-mobile .wx-mob-chat-row.ios-swipe-host:active > .ios-swipe-body {
+  background: #e9f2ff;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.active > .ios-swipe-body,
+:root[data-theme="dark"] .wx-mobile .wx-mob-chat-row.ios-swipe-host.active > .ios-swipe-body {
+  background: #14263c;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-extra > .ios-swipe-body {
+  background: #241a33;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-low > .ios-swipe-body {
+  background: #2b2317;
+}
+
+:root[data-theme="dark"] .wx-mobile .account-row.ios-swipe-host.alert-critical > .ios-swipe-body {
+  background: #331a1a;
+}

@@ -49,6 +49,9 @@ let openRow: HTMLElement | null = null;
 /** 程序化点击期间跳过「滑动后点击抑制」，避免动作点了没反应。 */
 let bypassClick = false;
 
+/** 每行各自的下一次可点击时间（滑动 / 长按后短暂抑制误触）。 */
+const suppressUntil = new WeakMap<HTMLElement, number>();
+
 const INTERACTIVE_SKIP =
   "button, a, input, textarea, select, .ios-more-btn, .mob-drag-handle, .reorder-stack, [data-mob-drag-uuid]";
 
@@ -139,6 +142,8 @@ function sheetEntries(row: HTMLElement, kind: RowKind): SheetEntry[] {
   if (kind === "group") {
     entries.push({ label: "打开群聊", run: (r) => pressRow(r) });
     pushIfExists("[data-edit-group-id]", "编辑群成员");
+    pushIfExists('[data-move-group-id][data-move-dir="up"]', "上移");
+    pushIfExists('[data-move-group-id][data-move-dir="down"]', "下移");
     entries.push({ label: "复制群名", run: (r) => copyText(rowTitle(r, "")) });
     pushIfExists("[data-delete-group-id]", "删除群聊", undefined, true);
     return entries;
@@ -182,7 +187,12 @@ function swipeActionDefs(row: HTMLElement, kind: RowKind): SwipeActionDef[] {
         selector: "[data-delete-group-id]",
       });
     }
-    return defs;
+    if (defs.length > 0) return defs;
+    // 消息页的群聊行没有行内编辑/删除按钮：退化为打开 + 复制名称
+    return [
+      { label: "打开", className: "ios-swipe-edit", run: (r) => pressRow(r) },
+      { label: "复制", className: "ios-swipe-neutral", run: (r) => copyText(rowTitle(r, "")) },
+    ];
   }
 
   return [
@@ -238,7 +248,6 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
   let active = false;
   let swiping = false;
   let longPressTimer = 0;
-  let suppressClickUntil = 0;
 
   const clearLongPress = () => {
     if (longPressTimer) {
@@ -264,7 +273,7 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
       longPressTimer = 0;
       if (!active || swiping) return;
       active = false;
-      suppressClickUntil = Date.now() + 400;
+      suppressUntil.set(row, Date.now() + 400);
       haptic(10);
       openRowSheet(row);
     }, LONG_PRESS_MS);
@@ -326,7 +335,7 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
     } else if (openRow === row) {
       openRow = null;
     }
-    suppressClickUntil = Date.now() + CLICK_SUPPRESS_MS;
+    suppressUntil.set(row, Date.now() + CLICK_SUPPRESS_MS);
   };
 
   row.addEventListener("pointerdown", onDown, { passive: true });
@@ -334,24 +343,6 @@ function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: nu
   row.addEventListener("pointerup", onUp, { passive: true });
   row.addEventListener("pointercancel", onUp, { passive: true });
 
-  row.addEventListener(
-    "click",
-    (ev) => {
-      if (bypassClick) return;
-      if (Date.now() < suppressClickUntil) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        return;
-      }
-      if (row.dataset.iosOpen === "1") {
-        // 已滑出操作时点正文先收起，不切号
-        ev.preventDefault();
-        ev.stopPropagation();
-        closeRow(row);
-      }
-    },
-    true
-  );
 }
 
 /* ------------------------------------------------------------ 增强挂载 */
@@ -524,6 +515,32 @@ export function installIosGestures(): void {
   const observer = new MutationObserver(schedule);
   observer.observe(document.body, { childList: true, subtree: true });
   schedule();
+
+  // 点击抑制放在 document 捕获阶段：保证先于 main.ts 挂在行上的切号/进群监听
+  document.addEventListener(
+    "click",
+    (ev) => {
+      if (bypassClick) return;
+      const target = ev.target as HTMLElement | null;
+      const row = target?.closest<HTMLElement>(".ios-swipe-host");
+      if (!row) return;
+      // 左滑动作块 / 「⋯」有自己的 click 处理
+      if (target?.closest(".ios-swipe-actions, .ios-more-btn")) return;
+      const until = suppressUntil.get(row) ?? 0;
+      if (Date.now() < until) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (row.dataset.iosOpen === "1") {
+        // 已滑出操作时点正文先收起，不切号
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeRow(row);
+      }
+    },
+    true
+  );
 
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
