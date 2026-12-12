@@ -94,9 +94,10 @@ function closeSheet(): void {
 
 function openSheet(row: HTMLElement): void {
   closeSheet();
+  const body = row.querySelector<HTMLElement>(".ios-swipe-body") ?? row;
   const alias =
-    row.querySelector(".account-alias")?.textContent?.trim() || "账号";
-  const available = ROW_ACTIONS.filter((action) => pick(row, action.selector));
+    body.querySelector(".account-alias")?.textContent?.trim() || "账号";
+  const available = ROW_ACTIONS.filter((action) => pick(body, action.selector));
   if (available.length === 0) return;
 
   const backdrop = document.createElement("div");
@@ -125,7 +126,7 @@ function openSheet(row: HTMLElement): void {
     }
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      const target = pick(row, action.selector);
+      const target = pick(body, action.selector);
       closeSheet();
       target?.click();
     });
@@ -173,7 +174,7 @@ function enhanceAccountRow(row: HTMLElement): void {
   const actions = document.createElement("div");
   actions.className = "ios-swipe-actions";
 
-  const renameBtn = pick(row, "[data-rename-uuid]");
+  const renameBtn = pick(body, "[data-rename-uuid]");
   if (renameBtn) {
     actions.appendChild(
       swipeButton("编辑", "ios-swipe-edit", () => {
@@ -182,7 +183,7 @@ function enhanceAccountRow(row: HTMLElement): void {
       })
     );
   }
-  const removeBtn = pick(row, "[data-remove-uuid]");
+  const removeBtn = pick(body, "[data-remove-uuid]");
   if (removeBtn) {
     actions.appendChild(
       swipeButton("删除", "ios-swipe-delete", () => {
