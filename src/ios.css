@@ -819,7 +819,7 @@ select:focus {
   padding: 12px 14px;
   transition: transform 0.26s var(--ios-ease);
   will-change: transform;
-  background: var(--ios-card-bg);
+  background: inherit;
   border-radius: var(--ios-radius-card);
 }
 
@@ -1260,7 +1260,7 @@ select:focus {
 
 /* 左滑容器在分组卡片内不要额外圆角 */
 .ios-swipe-body {
-  background: transparent;
+  background: inherit;
   border-radius: inherit;
 }
 
@@ -1294,4 +1294,9 @@ select:focus {
 
 .mobile-shell .account-alias-row {
   gap: 4px;
+}
+
+/* 左滑容器本身不能有内边距，否则动作区露边 */
+.wx-mobile .account-row.ios-swipe-host {
+  padding: 0;
 }
