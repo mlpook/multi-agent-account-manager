@@ -1,0 +1,535 @@
+/* =============================================================================
+ * shell.css — iOS 化外壳：大标题 / 搜索 / 平台分段控件 / 底部 tab bar / 分组头
+ *
+ * 覆盖策略：iOS 层在 styles.css 之后加载（main.ts 先 import styles.css 再 import
+ * ios/index.css），所以同样的类名列表后加载即可获胜；上游移动端用
+ * `.wx-mobile .xxx` 提权，这里统一加 `.wx-mobile` 前缀并把关键节点写成
+ * 3~4 个类以稳定压过上游。
+ *
+ * 注意：顶部 safe-area 已由 .mobile-shell 的 padding-top 负责
+ * （lists.css: max(env(safe-area-inset-top), 44px)），头部不再重复加 env()，
+ * 否则真机上会双层留白。
+ * ========================================================================== */
+
+
+
+/* ---------------------------------------------------------------- 一、大标题 */
+.wx-mobile .mobile-im-header.wx-mob-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: auto;
+  min-height: 52px;
+  /* safe-area 由 .mobile-shell 统一处理，这里只留呼吸感 */
+  padding: 6px 16px 2px;
+  background: transparent;
+  border-bottom: none;
+  transition: min-height 0.2s var(--ios-ease), background 0.2s var(--ios-ease);
+}
+
+.wx-mobile .mobile-im-header.wx-mob-header .mobile-im-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+  color: var(--ios-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wx-mobile .mobile-im-header.wx-mob-header .mobile-im-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 滚动收缩态（.is-collapsed 由 Lead 在外壳 JS 里按滚动位置切换） */
+.wx-mobile .mobile-im-header.wx-mob-header.is-collapsed {
+  min-height: 44px;
+  padding: 7px 16px 7px;
+  background: rgba(249, 249, 249, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+}
+
+.wx-mobile .mobile-im-header.wx-mob-header.is-collapsed .mobile-im-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.wx-mobile .mobile-im-header.wx-mob-header.is-collapsed .mobile-plus-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
+:root[data-theme="dark"] .wx-mobile .mobile-im-header.wx-mob-header.is-collapsed {
+  background: rgba(22, 22, 24, 0.8);
+}
+
+
+
+/* --------------------------------------------------------------- 二、搜索框 */
+.wx-mobile .mobile-search-bar.wx-mob-search-bar {
+  margin: 8px 16px 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--ios-radius-field);
+  background: var(--ios-fill-3);
+  border: none;
+  gap: 6px;
+}
+
+.wx-mobile .mobile-search-bar.wx-mob-search-bar .mobile-search-input {
+  font-size: 17px;
+  color: var(--ios-label);
+}
+
+.wx-mobile .mobile-search-bar.wx-mob-search-bar .mobile-search-icon svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ios-label-2);
+}
+
+
+
+/* ------------------------------------------------------------ 三、iOS 加号钮 */
+.wx-mobile .mobile-plus-btn,
+.wx-mobile .ghost-icon-btn.mobile-plus-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s var(--ios-ease), background 0.14s var(--ios-ease);
+}
+
+.wx-mobile .mobile-plus-btn:active {
+  transform: scale(0.9);
+  background: var(--ios-fill-tertiary);
+}
+
+.wx-mobile .mobile-plus-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+
+
+/* ------------------------------------------------------- 四、平台分段控件 ***
+ * DOM（main.ts renderChatPlatformFilterBar）：一个 .wx-chat-filter-bar.is-mobile
+ * 里平铺 N 个 .wx-chat-filter-pill，最后再跟一个设置钮。没有额外包裹层，
+ * 所以用 ::before 画容器（track）、::after 画选中滑块（thumb）：
+ *   - 胶囊按钮 flex:1 等分 → 每段宽度 = (100% - 72px) / N
+ *     72px = padding 16*2 + 设置钮 margin 8 + 设置钮 32
+ *   - 滑块宽度按段数用 :has() 取，位移用 translateX(百分比 * 序号)，
+ *     百分比基于滑块自身宽度 = 一段宽度，所以位移规则与段数解耦。
+ *   - 不支持 :has() 的引擎退回「选中项自己画白底」，功能与可读性不丢。
+ * ------------------------------------------------------------------------- */
+
+.wx-mobile .wx-chat-filter-bar.is-mobile {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0; /* 用 margin 控制与设置钮的间距，胶囊之间必须 0 才能等分 */
+  min-height: 32px;
+  padding: 0 16px 10px;
+  background: transparent;
+  border-bottom: none;
+  overflow: visible;
+  position: relative;
+  isolation: isolate;
+}
+
+/* 容器（track）：圆角 9、填充色；设置钮留在容器外 */
+.wx-mobile .wx-chat-filter-bar.is-mobile::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  left: 16px;
+  right: 56px;
+  top: 0;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ios-fill-3);
+  pointer-events: none;
+}
+
+/* 分段文字按钮 */
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ios-label-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: none;
+  transition: color 0.2s var(--ios-ease), background 0.2s var(--ios-ease);
+}
+
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill:active {
+  opacity: 0.55;
+}
+
+/* 未选中的小红点/警示点 */
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill .wx-filter-dot {
+  width: 5px;
+  height: 5px;
+  margin: 0;
+}
+
+/* 降级方案（含不支持 :has() 的引擎）：选中段自己画白底 */
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active {
+  background: #ffffff;
+  color: var(--ios-label);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+}
+
+:root[data-theme="dark"] .wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active {
+  background: #636366;
+  color: #ffffff;
+}
+
+/* 支持 :has() 时把白底交给滑块，按钮本身透明 */
+@supports selector(:has(*)) {
+  .wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* 白色滑块：left 16 + 上下内缩 2px，宽度 = 一段 - 4px */
+  .wx-mobile .wx-chat-filter-bar.is-mobile::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 16px;
+    top: 2px;
+    height: 28px;
+    width: calc((100% - 72px) / 3 - 4px);
+    border-radius: 7px;
+    background: #ffffff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+    transition: transform 0.24s var(--ios-ease), width 0.24s var(--ios-ease);
+    pointer-events: none;
+  }
+
+  /* 段数 → 滑块宽度（按 N 递增书写，命中「≤ 实际段数的最大 N」） */
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(2))::after {
+    width: calc((100% - 72px) / 2 - 4px);
+  }
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(3))::after {
+    width: calc((100% - 72px) / 3 - 4px);
+  }
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(4))::after {
+    width: calc((100% - 72px) / 4 - 4px);
+  }
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5))::after {
+    width: calc((100% - 72px) / 5 - 4px);
+  }
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(6))::after {
+    width: calc((100% - 72px) / 6 - 4px);
+  }
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(7))::after {
+    width: calc((100% - 72px) / 7 - 4px);
+  }
+  .wx-mobile .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(8))::after {
+    width: calc((100% - 72px) / 8 - 4px);
+  }
+
+  /* 选中序号 → 滑块位移（100% = 一段宽） */
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(2).active)::after {
+    transform: translateX(100%);
+  }
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(3).active)::after {
+    transform: translateX(200%);
+  }
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(4).active)::after {
+    transform: translateX(300%);
+  }
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(5).active)::after {
+    transform: translateX(400%);
+  }
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(6).active)::after {
+    transform: translateX(500%);
+  }
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(7).active)::after {
+    transform: translateX(600%);
+  }
+  .wx-mobile
+    .wx-chat-filter-bar.is-mobile:has(> .wx-chat-filter-pill:nth-child(8).active)::after {
+    transform: translateX(700%);
+  }
+
+  :root[data-theme="dark"] .wx-mobile .wx-chat-filter-bar.is-mobile::after {
+    background: #636366;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  :root[data-theme="dark"]
+    .wx-mobile
+    .wx-chat-filter-bar.is-mobile
+    .wx-chat-filter-pill.active {
+    background: transparent;
+    box-shadow: none;
+    color: #ffffff;
+  }
+}
+
+/* 设置图标：留在容器外，32px 圆形 */
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-config-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  margin-left: 8px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ios-label-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.14s var(--ios-ease);
+}
+
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-config-btn:active {
+  background: var(--ios-fill-4);
+}
+
+.wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-config-btn svg {
+  width: 19px;
+  height: 19px;
+  color: currentColor;
+  fill: currentColor;
+}
+
+/* 桌面端筛选栏保持原有 iOS 胶囊外观（不参与分段控件改造） */
+.wx-chat-filter-bar:not(.is-mobile) {
+  background: transparent;
+  border: none;
+  padding: 0 16px 10px;
+  gap: 8px;
+}
+
+.wx-chat-filter-bar:not(.is-mobile) .wx-chat-filter-pill,
+.wx-chat-filter-bar:not(.is-mobile) .wx-chat-filter-config-btn {
+  border-radius: 999px;
+  border: 1px solid var(--ios-separator-thin);
+  background: var(--ios-card-bg);
+  color: var(--ios-label);
+}
+
+.wx-chat-filter-bar:not(.is-mobile) .wx-chat-filter-pill {
+  height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wx-chat-filter-bar:not(.is-mobile) .wx-chat-filter-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.wx-chat-filter-bar:not(.is-mobile) .wx-chat-filter-config-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  color: var(--ios-label-2);
+}
+
+.wx-chat-filter-bar:not(.is-mobile) .wx-chat-filter-config-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+
+
+/* ---------------------------------------------------------- 五、底部 tab bar */
+.wx-mobile .mobile-bottom-nav {
+  background: rgba(249, 249, 249, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--ios-separator-thin);
+  margin-left: 0;
+  margin-right: 0;
+  padding: 6px calc(env(safe-area-inset-right, 0px) + 8px)
+    calc(env(safe-area-inset-bottom, 0px) + 6px) calc(env(safe-area-inset-left, 0px) + 8px);
+  z-index: 20;
+}
+
+:root[data-theme="dark"] .wx-mobile .mobile-bottom-nav {
+  background: rgba(22, 22, 24, 0.8);
+  border-top-color: var(--ios-separator-thin);
+}
+
+.wx-mobile .mobile-bottom-nav .mobile-nav-item {
+  color: var(--ios-label-2);
+  font-size: 10px;
+  font-weight: 600;
+  gap: 2px;
+  transition: color 0.14s var(--ios-ease), transform 0.14s var(--ios-ease);
+}
+
+.wx-mobile .mobile-bottom-nav .mobile-nav-item:active {
+  transform: scale(0.94);
+}
+
+.wx-mobile .mobile-bottom-nav .mobile-nav-item.active {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.wx-mobile .mobile-bottom-nav .mobile-nav-icon {
+  height: 26px;
+}
+
+.wx-mobile .mobile-bottom-nav .mobile-nav-icon svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.9;
+}
+
+.wx-mobile .mobile-bottom-nav .mobile-nav-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 12px;
+}
+
+
+
+/* ------------------------------------------------- 六、分组头 + iOS 圆形加号 */
+.wx-mobile .qq-section-head {
+  gap: 8px;
+  padding: 14px 16px 8px;
+  background: transparent;
+  border: none;
+  transition: background 0.14s var(--ios-ease);
+}
+
+.wx-mobile .qq-section-head:active {
+  background: var(--ios-fill-4);
+}
+
+.wx-mobile .qq-section-head .qq-section-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ios-label);
+}
+
+.wx-mobile .qq-section-head .qq-section-count {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ios-label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-mobile .qq-section-head .qq-chevron {
+  width: 12px;
+  color: var(--ios-label-3);
+}
+
+.wx-mobile .qq-section-head .qq-head-add-btn,
+.wx-mobile .qq-section-head .qq-head-manage-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ios-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  transition: transform 0.14s var(--ios-ease), background 0.14s var(--ios-ease);
+}
+
+.wx-mobile .qq-section-head .qq-head-add-btn:active,
+.wx-mobile .qq-section-head .qq-head-manage-btn:active {
+  transform: scale(0.9);
+  background: rgba(0, 122, 255, 0.22);
+}
+
+.wx-mobile .qq-section-head .qq-head-add-btn svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+/* 危险操作（删除自定义站点）走红色浅底 */
+.wx-mobile .qq-section-head .qq-head-add-btn.danger {
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--ios-red);
+}
+
+.wx-mobile .qq-section-head .qq-head-add-btn.danger:active {
+  background: rgba(255, 59, 48, 0.22);
+}
+
+:root[data-theme="dark"] .wx-mobile .qq-section-head .qq-head-add-btn,
+:root[data-theme="dark"] .wx-mobile .qq-section-head .qq-head-manage-btn {
+  background: rgba(10, 132, 255, 0.2);
+  color: #0a84ff;
+}
+
+:root[data-theme="dark"] .wx-mobile .qq-section-head .qq-head-add-btn.danger {
+  background: rgba(255, 69, 58, 0.2);
+  color: #ff453a;
+}
+
+/* 分组里的上/下移小按钮收成 iOS 灰箭头 */
+.wx-mobile .qq-section-head .reorder-btn {
+  width: 16px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ios-label-3);
+}
+
+.wx-mobile .qq-section-head .reorder-btn:active {
+  background: var(--ios-fill-4);
+}

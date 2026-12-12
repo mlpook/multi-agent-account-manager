@@ -1,0 +1,930 @@
+/* 列表：会话行 / 账号行 / 分组卡片 / 额度 / 徽章 / 空状态 */
+
+body {
+  background: var(--ios-grouped-bg);
+  color: var(--ios-label);
+  letter-spacing: -0.01em;
+}
+
+
+
+/* ------------------------------------------------------------ 移动端外壳 */
+.mobile-shell {
+  background: var(--ios-grouped-bg);
+  padding-top: max(env(safe-area-inset-top, 0px), 44px);
+  color: var(--ios-label);
+}
+
+.mobile-shell.mobile-im-shell {
+  background: var(--ios-grouped-bg);
+}
+
+
+
+/* --------------------------------------------------- 会话列表（分组内嵌） */
+.im-chat-list.wx-mob-chat-list {
+  margin: 0 12px;
+  border-radius: var(--ios-radius-card);
+  background: var(--ios-card-bg);
+  overflow: hidden;
+  padding: 0;
+}
+
+.wx-chat-row {
+  padding: 11px 14px;
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  background: var(--ios-card-bg);
+  transition: background 0.12s var(--ios-ease);
+}
+
+.wx-chat-row:last-child {
+  border-bottom: none;
+}
+
+.wx-chat-row:active {
+  background: var(--ios-card-press);
+}
+
+.wx-chat-row.active {
+  background: var(--primary-soft);
+}
+
+.wx-chat-avatar {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 13px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.wx-chat-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ios-label);
+}
+
+.wx-chat-preview {
+  font-size: 15px;
+  color: var(--ios-label-2);
+}
+
+.wx-chat-time {
+  font-size: 13px;
+  color: var(--ios-label-3);
+}
+
+.wx-chat-sub {
+  margin-top: 3px;
+}
+
+
+
+/* 品牌徽章 → iOS 小标签 */
+.wx-brand-tag,
+.proxy-badge,
+.shortcut-pill,
+.timezone-pill {
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 2px 6px !important;
+  background: var(--ios-fill-quaternary) !important;
+  color: var(--ios-label-2) !important;
+  border: none !important;
+}
+
+.wx-brand-tag.muse {
+  background: rgba(0, 122, 255, 0.12) !important;
+  color: #0a6bd0 !important;
+}
+
+.wx-brand-tag.hark,
+.wx-brand-tag.protocol {
+  background: rgba(52, 199, 89, 0.16) !important;
+  color: #1f8b3d !important;
+}
+
+
+
+/* 未读红点 */
+.wx-unread-badge {
+  background: var(--ios-red) !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  min-width: 18px;
+  height: 18px;
+  box-shadow: none !important;
+}
+
+
+
+/* ------------------------------------------------------- 账号卡片（联系人） */
+.account-list {
+  background: transparent;
+  padding: 4px 12px 16px;
+  gap: 8px;
+}
+
+.account-row {
+  background: var(--ios-card-bg);
+  border: none;
+  border-radius: var(--ios-radius-card);
+  padding: 12px 14px;
+  gap: 8px;
+  box-shadow: none;
+  transition: background 0.12s var(--ios-ease), transform 0.12s var(--ios-ease);
+}
+
+.account-row:active {
+  background: var(--ios-card-press);
+}
+
+.account-row.active {
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 0 0 var(--primary);
+}
+
+.account-row.alert-extra {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-purple);
+}
+
+.account-row.alert-low {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-orange);
+}
+
+.account-row.alert-critical {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-red);
+}
+
+.account-header {
+  gap: 12px;
+}
+
+.avatar-wrap {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.avatar-photo {
+  border-radius: 12px;
+}
+
+.account-alias {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ios-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 52%;
+}
+
+.mobile-shell .account-alias-row .proxy-badge,
+.mobile-shell .account-alias-row .timezone-pill,
+.mobile-shell .account-alias-row .shortcut-pill {
+  font-size: 10px !important;
+  padding: 1px 5px !important;
+}
+
+.account-meta {
+  gap: 3px;
+}
+
+.quota-plan-label {
+  font-size: 15px;
+  color: var(--ios-label);
+  font-weight: 500;
+}
+
+.quota-compact-main {
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.quota-bar-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ios-fill-secondary, rgba(120, 120, 128, 0.16));
+  overflow: hidden;
+}
+
+.quota-bar-fill {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.quota-bar-fill.extra {
+  background: var(--ios-purple);
+}
+
+.quota-val {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.quota-val.extra {
+  color: var(--ios-purple);
+}
+
+.quota-compact-meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ios-label-2);
+}
+
+.quota-sub-text {
+  font-size: 13px;
+  color: var(--ios-label-2);
+}
+
+.quota-extra-pill {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--ios-fill-quaternary);
+  color: var(--ios-label-2);
+}
+
+.quota-extra-pill.extra {
+  background: rgba(175, 82, 222, 0.14);
+  color: #8e44c4;
+}
+
+.cookie-expiry-line {
+  font-size: 13px;
+  color: var(--ios-label-2);
+}
+
+
+
+/* 行内操作按钮：iOS 灰底圆形 */
+.row-ops {
+  gap: 4px;
+}
+
+
+
+/* 移动端只留一个「⋯」，其余动作走左滑 / 长按动作表，避免挤压账号名 */
+.wx-mobile .ios-swipe-host .row-ops > .action-icon-btn,
+.wx-mobile .ios-swipe-host .row-ops > .reorder-stack,
+.wx-mobile .ios-swipe-host .row-ops > .mob-drag-handle {
+  display: none;
+}
+
+.wx-mobile .ios-swipe-host .row-ops > .ios-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: var(--ios-fill-quaternary);
+  color: var(--ios-label-2);
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+.mobile-shell .ios-swipe-host .row-ops > .ios-more-btn:active {
+  background: var(--ios-fill-tertiary);
+}
+
+.mobile-shell .account-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-shell .account-alias-row {
+  gap: 5px;
+  overflow: hidden;
+}
+
+.mobile-shell .row-ops > .action-icon-btn,
+.mobile-shell .row-ops > .mob-drag-handle {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ios-fill-quaternary);
+  color: var(--ios-label-2);
+}
+
+.mobile-shell .row-ops > .action-icon-btn.danger {
+  color: var(--ios-red);
+}
+
+.reorder-stack .reorder-btn {
+  font-size: 10px;
+  color: var(--ios-label-3);
+}
+
+
+
+/* ---------------------------------------------- 联系人分组（QQ → iOS 列表） */
+.mob-group-section,
+.mob-provider-group {
+  margin: 0 12px 12px;
+  border-radius: var(--ios-radius-card);
+  background: var(--ios-card-bg);
+  overflow: hidden;
+}
+
+
+
+/* 通用：把白色扁平区块改成 iOS inset grouped */
+.me-scroll-content {
+  padding: 4px 12px 24px;
+}
+
+.me-profile-card {
+  background: var(--ios-card-bg);
+  border-radius: var(--ios-radius-card);
+  padding: 14px;
+  border: none;
+  box-shadow: none;
+}
+
+.me-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--ios-label-2);
+  margin: 18px 4px 7px;
+}
+
+.me-section {
+  background: var(--ios-card-bg);
+  border-radius: var(--ios-radius-card);
+  border: none;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.me-cell {
+  padding: 11px 14px;
+  min-height: 44px;
+  background: var(--ios-card-bg);
+  border: none;
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  gap: 12px;
+}
+
+.me-cell:last-child {
+  border-bottom: none;
+}
+
+.me-cell:active {
+  background: var(--ios-card-press);
+}
+
+.me-cell-label {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ios-label);
+}
+
+.me-cell-sub {
+  font-size: 13px;
+  color: var(--ios-label-2);
+}
+
+.me-cell-arrow {
+  color: var(--ios-label-3);
+  font-size: 20px;
+}
+
+.me-cell-icon {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.empty-icon-circle {
+  background: var(--ios-fill-quaternary);
+  color: var(--ios-label-3);
+  border-radius: 999px;
+}
+
+
+
+/* ------------------------------------------------------- iOS 手势层 */
+/* 宿主：不设内边距，动作块从卡片边缘露出；圆角由卡片本身裁切 */
+.wx-mobile .ios-swipe-host {
+  position: relative;
+  display: block;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: inherit;
+  touch-action: pan-y;
+  isolation: isolate;
+}
+
+.wx-mobile .ios-swipe-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 64px;
+  background: var(--ios-card-bg);
+  border-radius: inherit;
+  transition: transform 0.28s var(--ios-spring);
+  will-change: transform;
+}
+
+.wx-mobile .ios-swipe-body.is-dragging {
+  transition: none;
+}
+
+/* 账号行是纵向结构：头部 + 额度 + Cookie 行 */
+.wx-mobile .account-row.ios-swipe-host .ios-swipe-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 14px;
+  min-height: 0;
+  background: inherit;
+}
+
+/* 联系人页群聊行 */
+.wx-mobile .qq-group-item.ios-swipe-host .ios-swipe-body {
+  gap: 10px;
+  padding: 10px 14px;
+  min-height: 0;
+}
+
+.wx-mobile .qq-group-item.ios-swipe-host .group-row-meta {
+  min-width: 0;
+}
+
+.wx-mobile .ios-swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  z-index: 0;
+}
+
+.wx-mobile .ios-swipe-actions button {
+  width: 76px;
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #8e8e93;
+  cursor: pointer;
+}
+
+.wx-mobile .ios-swipe-actions button.ios-swipe-edit {
+  background: var(--ios-blue);
+}
+
+.wx-mobile .ios-swipe-actions button.ios-swipe-neutral {
+  background: #8e8e93;
+}
+
+.wx-mobile .ios-swipe-actions button.ios-swipe-delete {
+  background: var(--ios-red);
+}
+
+.wx-mobile .ios-swipe-actions button:active {
+  filter: brightness(0.88);
+}
+
+/* 首尾贴齐卡片：圆角交给宿主 overflow:hidden 裁切，动作块本身不单独圆角 */
+.wx-mobile .ios-swipe-actions button:first-child,
+.wx-mobile .ios-swipe-actions button:last-child {
+  border-radius: 0;
+}
+
+/* 行状态色改由 body 承担（body 盖住动作区） */
+.wx-mobile .wx-mob-chat-row.ios-swipe-host:active .ios-swipe-body {
+  background: var(--ios-card-press);
+}
+
+.wx-mobile .wx-mob-chat-row.ios-swipe-host.active .ios-swipe-body {
+  background: var(--primary-soft);
+}
+
+
+
+/* 桌面端窗口也跟随 iOS 语义色，避免出现两套观感 */
+.desktop-shell {
+  background: var(--ios-grouped-bg);
+}
+
+.wx-left-rail {
+  background: var(--ios-grouped-bg);
+  border-right: 0.5px solid var(--ios-separator-thin);
+}
+
+.wx-middle-column {
+  background: var(--ios-card-bg);
+  border-right: 0.5px solid var(--ios-separator-thin);
+}
+
+.wx-list-scroll {
+  padding: 6px 10px 16px;
+}
+
+
+
+/* 会话列表：整块内嵌圆角卡片 */
+.wx-mobile .wx-mob-chat-list {
+  margin: 0 12px 16px;
+  border: none;
+  border-radius: var(--ios-radius-card);
+  overflow: hidden;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .wx-mob-chat-row {
+  padding: 11px 14px;
+  background: var(--ios-card-bg);
+  border-radius: 0;
+}
+
+.wx-mobile .wx-mob-chat-row + .wx-mob-chat-row::after {
+  left: 72px;
+  right: 0;
+  height: 0.5px;
+  background: var(--ios-separator-thin);
+}
+
+.wx-mobile .wx-mob-chat-row:active {
+  background: var(--ios-card-press);
+}
+
+.wx-mobile .wx-mob-chat-row.active {
+  background: var(--primary-soft);
+}
+
+
+
+/* 联系人：分组卡片 + 组内分隔线 */
+.wx-mobile .qq-group-list {
+  padding: 0 12px 20px;
+  gap: 10px;
+}
+
+.wx-mobile .qq-section {
+  border-radius: var(--ios-radius-card);
+  border: none;
+  overflow: hidden;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .qq-section-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.wx-mobile .qq-section-count {
+  font-size: 15px;
+  color: var(--ios-label-2);
+}
+
+.wx-mobile .qq-section-body {
+  padding: 0;
+  gap: 0;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .qq-group-item,
+.wx-mobile .qq-ext-item {
+  border-radius: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  background: var(--ios-card-bg);
+  padding: 10px 14px;
+}
+
+.wx-mobile .qq-group-item:last-child,
+.wx-mobile .qq-ext-item:last-child {
+  border-bottom: none;
+}
+
+
+
+/* 账号行在分组卡片里：不再自带圆角/白底 */
+.wx-mobile .account-row {
+  border-radius: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  background: var(--ios-card-bg);
+  padding: 10px 14px;
+  box-shadow: none;
+}
+
+.wx-mobile .account-row:last-child {
+  border-bottom: none;
+}
+
+.wx-mobile .account-row.active {
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 0 0 var(--primary);
+}
+
+.wx-mobile .account-row.alert-extra {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-purple);
+}
+
+.wx-mobile .account-row.alert-low {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-orange);
+}
+
+.wx-mobile .account-row.alert-critical {
+  background: var(--ios-card-bg);
+  box-shadow: inset 3px 0 0 0 var(--ios-red);
+}
+
+
+
+/* 我的页：分组卡片 */
+.wx-mobile .me-scroll-content {
+  padding: 4px 12px 24px;
+  gap: 0;
+}
+
+.wx-mobile .me-profile-card {
+  border-radius: var(--ios-radius-card);
+  border: none;
+  background: var(--ios-card-bg);
+  padding: 14px;
+}
+
+.wx-mobile .me-profile-logo {
+  border-radius: 12px;
+}
+
+.wx-mobile .me-section {
+  border-radius: var(--ios-radius-card);
+  border: none;
+  overflow: hidden;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .me-section-title {
+  padding: 0 4px 7px;
+  margin-top: 18px;
+  color: var(--ios-label-2);
+}
+
+.wx-mobile .me-cell {
+  padding: 11px 14px;
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .me-cell + .me-cell::after {
+  left: 54px;
+  right: 0;
+  height: 0.5px;
+  background: var(--ios-separator-thin);
+}
+
+
+
+/* ------------------------------------------------------------------ 会话行 */
+.wx-mobile .wx-mob-chat-row {
+  background: var(--ios-card-bg);
+}
+
+.wx-mobile .wx-mob-chat-row .ios-swipe-body {
+  min-height: 66px;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 13px;
+  font-size: 18px;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-avatar-img {
+  border-radius: 13px;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-preview {
+  font-size: 15px;
+  color: var(--ios-label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-time {
+  font-size: 13px;
+  color: var(--ios-label-3);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-top {
+  gap: 6px;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-top .wx-brand-tag {
+  font-size: 11px;
+}
+
+/* 未读红点固定在头像右上，不被 46px 头像的圆角吃掉 */
+.wx-mobile .wx-mob-chat-row .wx-chat-avatar .wx-unread-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  border: 2px solid var(--ios-card-bg);
+}
+
+/* 分隔线 0.5px，inset 72px（头像宽度 + 间距） */
+.wx-mobile .wx-mob-chat-row + .wx-mob-chat-row::after {
+  left: 72px;
+  right: 0;
+  height: 0.5px;
+  background: var(--ios-separator-thin);
+}
+
+
+
+/* ------------------------------------------------------------ 账号行额度 */
+.wx-mobile .account-row .quota-compact-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wx-mobile .account-row .quota-bar-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ios-fill-2);
+  overflow: hidden;
+}
+
+.wx-mobile .account-row .quota-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ios-blue);
+  transition: width 0.3s var(--ios-ease);
+}
+
+.wx-mobile .account-row .quota-bar-fill.extra {
+  background: var(--ios-purple);
+}
+
+.wx-mobile .account-row .quota-val {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  color: var(--ios-blue);
+}
+
+.wx-mobile .account-row .quota-val.extra {
+  color: var(--ios-purple);
+}
+
+.wx-mobile .account-row .quota-compact-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ios-label-2);
+}
+
+.wx-mobile .account-row .quota-sub-text {
+  font-size: 13px;
+  color: var(--ios-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wx-mobile .account-row .quota-extra-pill {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--ios-fill-4);
+  color: var(--ios-label-2);
+  white-space: nowrap;
+}
+
+.wx-mobile .account-row .quota-extra-pill.extra {
+  background: rgba(175, 82, 222, 0.14);
+  color: #8e44c4;
+}
+
+
+
+/* -------------------------------------------------------- 徽章优先级 */
+/* 时区 > 轻量 > 警告：按可用行宽整枚显示/隐藏，绝不出现半截字 */
+.wx-mobile .account-alias-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.wx-mobile .account-alias {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wx-mobile .account-alias-row > .timezone-pill,
+.wx-mobile .account-alias-row > .lightweight-pill,
+.wx-mobile .account-alias-row > .quota-warning-badge {
+  flex: 0 0 auto;
+  max-width: none;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+/* 代理徽章在小屏太吵，收起（代理信息在账号设置里） */
+.wx-mobile .account-alias-row > .proxy-badge:not(.lightweight-pill) {
+  display: none;
+}
+
+/* 容器查询不支持时退化为：徽章不压缩、只压缩账号名（见上面的 flex 规则） */
+@container (max-width: 230px) {
+  .wx-mobile .account-alias-row > .quota-warning-badge {
+    display: none;
+  }
+}
+
+@container (max-width: 190px) {
+  .wx-mobile .account-alias-row > .lightweight-pill {
+    display: none;
+  }
+}
+
+
+
+/* ---------------------------------------------------------- 空分组收成一行 */
+.wx-mobile .qq-section-body:has(> .qq-empty-hint:only-child) {
+  padding: 0 14px;
+  gap: 0;
+}
+
+.wx-mobile .qq-section-body > .qq-empty-hint {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 9px 0;
+  font-size: 13px;
+  color: var(--ios-label-2);
+  text-align: left;
+}

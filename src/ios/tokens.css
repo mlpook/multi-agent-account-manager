@@ -1,0 +1,170 @@
+/* =============================================================================
+ * tokens.css — 叠号 iOS 化：设计变量层
+ * 只放变量，不放布局；这里同时把上游移动端变量（--wx-mob-*）重映射到 iOS 语义，
+ * 这是「深色下还是微信绿」的根治点。
+ * ========================================================================== */
+
+:root {
+  /* iOS 系统色 */
+  --ios-blue: #007aff;
+  --ios-blue-press: #0063d1;
+  --ios-green: #34c759;
+  --ios-red: #ff3b30;
+  --ios-orange: #ff9500;
+  --ios-purple: #af52de;
+  --ios-pink: #ff2d55;
+
+  /* 浅色（iOS 17 grouped） */
+  --ios-grouped-bg: #f2f2f7;
+  --ios-card-bg: #ffffff;
+  --ios-card-press: #e5e5ea;
+  --ios-fill-1: rgba(120, 120, 128, 0.2);
+  --ios-fill-2: rgba(120, 120, 128, 0.16);
+  --ios-fill-3: rgba(118, 118, 128, 0.12);
+  --ios-fill-4: rgba(118, 118, 128, 0.08);
+  --ios-separator: rgba(60, 60, 67, 0.29);
+  --ios-separator-thin: rgba(60, 60, 67, 0.18);
+  --ios-label: #000000;
+  --ios-label-2: rgba(60, 60, 67, 0.6);
+  --ios-label-3: rgba(60, 60, 67, 0.3);
+
+  /* 尺寸与字体 */
+  --ios-radius-card: 14px;
+  --ios-radius-field: 10px;
+  --ios-radius-sheet: 20px;
+  --ios-font: -apple-system, "SF Pro Text", "SF Pro Display", "PingFang SC",
+    system-ui, "Helvetica Neue", sans-serif;
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ios-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ios-dur: 260ms;
+
+  /* 兼容上游桌面端变量 */
+  --primary: var(--ios-blue);
+  --primary-hover: var(--ios-blue-press);
+  --primary-soft: rgba(0, 122, 255, 0.12);
+  --accent: var(--ios-blue);
+  --danger: var(--ios-red);
+  --danger-hover: #d92c20;
+  --danger-soft: rgba(255, 59, 48, 0.12);
+  --online: var(--ios-green);
+  --list-bg: var(--ios-card-bg);
+  --stage-bg: var(--ios-grouped-bg);
+  --rail-bg: var(--ios-grouped-bg);
+  --border: var(--ios-separator-thin);
+  --border-strong: var(--ios-separator);
+  --text-main: var(--ios-label);
+  --text-sub: var(--ios-label-2);
+  --text-muted: var(--ios-label-3);
+  --card-bg: var(--ios-card-bg);
+  --panel-bg: var(--ios-grouped-bg);
+}
+
+/* ---------------------------------------------------- 上游移动端变量重映射 */
+.wx-mobile {
+  --wx-mob-bg: var(--ios-grouped-bg);
+  --wx-mob-bar: rgba(249, 249, 249, 0.94);
+  --wx-mob-surface: var(--ios-card-bg);
+  --wx-mob-hover: var(--ios-card-press);
+  --wx-mob-active: var(--primary-soft);
+  --wx-mob-divider: var(--ios-separator-thin);
+  --wx-mob-search-bg: var(--ios-fill-3);
+  --wx-mob-text: var(--ios-label);
+  --wx-mob-sub: var(--ios-label-2);
+  --wx-mob-muted: var(--ios-label-3);
+  --wx-mob-accent: var(--ios-blue);
+  --wx-mob-bubble-user: #0b93f6;
+  --wx-mob-bubble-user-text: #ffffff;
+  --wx-mob-bubble-ai: #e9e9eb;
+  --wx-mob-composer-bg: var(--ios-grouped-bg);
+  --wx-accent: var(--ios-blue);
+  --wx-text: var(--ios-label);
+  --wx-text-sub: var(--ios-label-2);
+  --wx-text-muted: var(--ios-label-3);
+  --wx-border: var(--ios-separator-thin);
+  --wx-list-active: var(--ios-card-press);
+}
+
+/* ------------------------------------------------------------------ 暗色 */
+:root[data-theme="dark"] {
+  --ios-grouped-bg: #000000;
+  --ios-card-bg: #1c1c1e;
+  --ios-card-press: #2c2c2e;
+  --ios-fill-1: rgba(118, 118, 128, 0.36);
+  --ios-fill-2: rgba(118, 118, 128, 0.3);
+  --ios-fill-3: rgba(118, 118, 128, 0.24);
+  --ios-fill-4: rgba(118, 118, 128, 0.16);
+  --ios-separator: rgba(84, 84, 88, 0.65);
+  --ios-separator-thin: rgba(84, 84, 88, 0.4);
+  --ios-label: #ffffff;
+  --ios-label-2: rgba(235, 235, 245, 0.6);
+  --ios-label-3: rgba(235, 235, 245, 0.3);
+
+  --primary: #0a84ff;
+  --primary-hover: #409cff;
+  --primary-soft: rgba(10, 132, 255, 0.18);
+  --accent: #0a84ff;
+  --danger: #ff453a;
+  --danger-hover: #ff6961;
+  --danger-soft: rgba(255, 69, 58, 0.16);
+  --online: #30d158;
+  --list-bg: var(--ios-card-bg);
+  --stage-bg: var(--ios-grouped-bg);
+  --rail-bg: #0b0b0c;
+  --border: var(--ios-separator-thin);
+  --border-strong: var(--ios-separator);
+  --text-main: var(--ios-label);
+  --text-sub: var(--ios-label-2);
+  --text-muted: var(--ios-label-3);
+  --card-bg: var(--ios-card-bg);
+  --panel-bg: var(--ios-grouped-bg);
+  --card-active: #0a2a4a;
+  --card-active-border: #0a84ff;
+}
+
+:root[data-theme="dark"] .wx-mobile {
+  --wx-mob-bg: var(--ios-grouped-bg);
+  --wx-mob-bar: rgba(22, 22, 24, 0.94);
+  --wx-mob-surface: var(--ios-card-bg);
+  --wx-mob-hover: var(--ios-card-press);
+  --wx-mob-active: var(--primary-soft);
+  --wx-mob-divider: var(--ios-separator-thin);
+  --wx-mob-search-bg: var(--ios-fill-3);
+  --wx-mob-text: var(--ios-label);
+  --wx-mob-sub: var(--ios-label-2);
+  --wx-mob-muted: var(--ios-label-3);
+  --wx-mob-accent: #0a84ff;
+  --wx-mob-bubble-user: #0b84ff;
+  --wx-mob-bubble-user-text: #ffffff;
+  --wx-mob-bubble-ai: #262628;
+  --wx-mob-composer-bg: #1c1c1e;
+  --wx-accent: #0a84ff;
+  --wx-text: var(--ios-label);
+  --wx-text-sub: var(--ios-label-2);
+  --wx-text-muted: var(--ios-label-3);
+  --wx-border: var(--ios-separator-thin);
+  --wx-list-active: var(--ios-card-press);
+}
+
+/* ------------------------------------------------------------------ 基础 */
+html,
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--ios-font) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--ios-grouped-bg);
+  color: var(--ios-label);
+  letter-spacing: -0.01em;
+}
+
+:root.ios-kb-open .wx-mobile,
+:root.ios-kb-open .mobile-shell {
+  top: var(--ios-vv-top, 0px);
+  bottom: auto;
+  height: var(--ios-vv-height, 100%);
+}

@@ -1,0 +1,147 @@
+/* =============================================================================
+ * motion.css — 动效层：只放 @keyframes、缓动/时长变量与「降低动态效果」降级。
+ * 不放任何布局、颜色或尺寸规则（那些属于 shell / lists / overlays）。
+ * ========================================================================== */
+
+:root {
+  /* 共享过渡曲线与时长：覆盖层统一从这里取 */
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ios-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ios-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ios-spring-soft: cubic-bezier(0.28, 1.12, 0.5, 1);
+  --ios-dur-fast: 120ms;
+  --ios-dur-base: 220ms;
+  --ios-dur-sheet: 260ms;
+}
+
+/* 动作表从底部升起：translateY(24px) + 淡入 */
+@keyframes ios-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* 关闭时下沉 */
+@keyframes ios-sheet-down {
+  to {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+
+/* 上下文菜单：从锚点位置（--ios-anchor-y + transform-origin）缩放展开 */
+@keyframes ios-sheet-anchor-in {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 遮罩淡入 / 淡出 */
+@keyframes ios-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ios-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 元素「浮现」：用于取消块、列表行、空状态 */
+@keyframes ios-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes ios-fade-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* 弹簧式入场（左滑动作块、徽章、tab 滑块） */
+@keyframes ios-spring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ios-spring-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* 弹簧回弹（松手后行吸附复位，供手势层可直接复用） */
+@keyframes ios-spring-settle {
+  from {
+    transform: translateX(var(--ios-spring-from, 0px));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* 按压反馈 */
+@keyframes ios-press {
+  to {
+    transform: scale(0.97);
+  }
+}
+
+/* 旋转（下拉刷新、加载指示器） */
+@keyframes ios-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 骨架屏微光 */
+@keyframes ios-shimmer {
+  from {
+    background-position: -160px 0;
+  }
+  to {
+    background-position: 160px 0;
+  }
+}
+
+/* 降低动态效果：系统开启「减弱动态效果」时几乎不动，只保留状态切换 */
+@media (prefers-reduced-motion: reduce) {
+  .ios-sheet,
+  .ios-sheet-cancel,
+  .ios-sheet-backdrop,
+  .ios-sheet-backdrop.is-closing,
+  .ios-sheet-backdrop.is-closing .ios-sheet,
+  .ios-toast,
+  .ios-pull-indicator,
+  .ios-pull-spinner {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  .ios-sheet-backdrop.from-anchor .ios-sheet {
+    transform-origin: center bottom;
+  }
+}

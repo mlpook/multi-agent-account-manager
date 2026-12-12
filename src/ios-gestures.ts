@@ -2,170 +2,377 @@
  * ios-gestures.ts — iOS 交互层（左滑操作 / 长按动作表 / 下拉刷新）
  *
  * 设计原则：
- * 1. 完全不改业务逻辑，所有动作都是「程序化点击已有按钮」；
- * 2. 用 MutationObserver 跟随 render() 的整树重绘，重绘后自动重新挂载；
- * 3. 只在触摸/指针设备（移动端外壳）上生效，桌面端完全不动。
+ * 1. 完全不改业务逻辑，所有动作都是「程序化点击已有按钮 / row.click()」；
+ * 2. 动作表与轻提示统一走 src/ios-sheets.ts，本文件不再自建 sheet / toast；
+ * 3. 用 MutationObserver 跟随 render() 的整树重绘，重绘后自动重新挂载；
+ * 4. 只在移动端外壳（.mobile-shell）内生效，桌面端完全不动。
+ *
+ * 覆盖三类行：
+ * - 账号行 .account-row（联系人页 / 消息页离线行）
+ * - 群聊行 [data-select-group-id]（消息页 .wx-mob-chat-row / 联系人页 .qq-group-item）
+ * - 会话行 [data-switch-uuid]（消息页 .wx-mob-chat-row）
  */
 import { invoke } from "@tauri-apps/api/core";
+import { closeActionSheet, haptic, openActionSheet, showToast } from "./ios-sheets";
+import type { SheetItem } from "./ios-sheets";
 
-const SWIPE_ACTION_W = 76;
+const ACTION_W = 76;
 const LONG_PRESS_MS = 480;
+const LONG_PRESS_CANCEL_PX = 10;
+const DIRECTION_LOCK = 1.2;
 const SWIPE_START_PX = 10;
-const SWIPE_OPEN_PX = 60;
+const OPEN_RATIO = 0.4;
+const DAMPING = 0.28;
+const OVERDRAG_MAX_PX = 24;
+const CLICK_SUPPRESS_MS = 320;
 
-type RowAction = {
-  key: string;
+type RowKind = "account" | "group" | "chat";
+
+type SwipeActionDef = {
+  label: string;
+  className: string;
+  selector?: string;
+  run?: (row: HTMLElement) => void;
+};
+
+type SheetEntry = {
   label: string;
   hint?: string;
   destructive?: boolean;
-  selector: string;
-  pick?: (row: HTMLElement) => HTMLElement | null;
+  selector?: string;
+  run?: (row: HTMLElement) => void;
 };
 
-function pick(row: HTMLElement, selector: string): HTMLElement | null {
-  return row.querySelector<HTMLElement>(selector);
-}
+/** 当前展开的行：保证同时只展开一行。 */
+let openRow: HTMLElement | null = null;
 
-const ROW_ACTIONS: RowAction[] = [
-  {
-    key: "lightweight",
-    label: "轻量单聊",
-    hint: "省内存",
-    selector: "[data-toggle-lightweight-uuid]",
-  },
-  {
-    key: "copy-cookie",
-    label: "复制 Cookie",
-    selector: "[data-copy-cookie-uuid]",
-  },
-  {
-    key: "reload",
-    label: "强制刷新页面",
-    selector: "[data-reload-uuid]",
-  },
-  {
-    key: "move-up",
-    label: "上移",
-    selector: '[data-move-uuid][data-move-dir="up"]',
-  },
-  {
-    key: "move-down",
-    label: "下移",
-    selector: '[data-move-uuid][data-move-dir="down"]',
-  },
-  {
-    key: "rename",
-    label: "账号设置",
-    selector: "[data-rename-uuid]",
-  },
-  {
-    key: "remove",
-    label: "从本机移除",
-    destructive: true,
-    selector: "[data-remove-uuid]",
-  },
-];
+/** 程序化点击期间跳过「滑动后点击抑制」，避免动作点了没反应。 */
+let bypassClick = false;
 
-let sheetEl: HTMLElement | null = null;
-let toastEl: HTMLElement | null = null;
+const INTERACTIVE_SKIP =
+  "button, a, input, textarea, select, .ios-more-btn, .mob-drag-handle, .reorder-stack, [data-mob-drag-uuid]";
 
 function isMobileShell(): boolean {
   return Boolean(document.querySelector(".mobile-shell"));
 }
 
-function showToast(text: string, ms = 1600): void {
-  if (!toastEl) {
-    toastEl = document.createElement("div");
-    toastEl.className = "ios-toast";
-    document.body.appendChild(toastEl);
+function pick(row: HTMLElement, selector: string): HTMLElement | null {
+  return row.querySelector<HTMLElement>(selector);
+}
+
+function rowTitle(row: HTMLElement, fallback: string): string {
+  const el = row.querySelector<HTMLElement>(".account-alias, .wx-chat-name");
+  const text = el?.textContent?.trim();
+  return text || fallback;
+}
+
+function copyText(text: string): void {
+  if (!text) return;
+  const done = () => showToast("已复制");
+  const fail = () => showToast("复制失败");
+  if (typeof navigator.clipboard?.writeText === "function") {
+    navigator.clipboard.writeText(text).then(done).catch(fail);
+    return;
   }
-  toastEl.textContent = text;
-  requestAnimationFrame(() => toastEl?.classList.add("show"));
-  window.setTimeout(() => toastEl?.classList.remove("show"), ms);
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    done();
+  } catch {
+    fail();
+  }
 }
 
-function closeSheet(): void {
-  if (!sheetEl) return;
-  const el = sheetEl;
-  sheetEl = null;
-  el.classList.add("is-closing");
-  window.setTimeout(() => el.remove(), 170);
+/** 点击行内已有按钮；禁用按钮忽略，避免「上移」在首行仍被点到。 */
+function clickExisting(row: HTMLElement, selector: string): void {
+  const btn = pick(row, selector);
+  if (!btn) return;
+  if (btn instanceof HTMLButtonElement && btn.disabled) return;
+  bypassClick = true;
+  try {
+    btn.click();
+  } finally {
+    bypassClick = false;
+  }
 }
 
-function openSheet(row: HTMLElement): void {
-  closeSheet();
-  const body = row.querySelector<HTMLElement>(".ios-swipe-body") ?? row;
-  const alias =
-    body.querySelector(".account-alias")?.textContent?.trim() || "账号";
-  const available = ROW_ACTIONS.filter((action) => pick(body, action.selector));
-  if (available.length === 0) return;
+/** 触发行本身的点击（切号 / 进群），等价于用户点这一行。 */
+function pressRow(row: HTMLElement): void {
+  bypassClick = true;
+  try {
+    row.click();
+  } finally {
+    bypassClick = false;
+  }
+}
 
-  const backdrop = document.createElement("div");
-  backdrop.className = "ios-sheet-backdrop";
+/* ------------------------------------------------------------ 动作定义 */
 
-  const sheet = document.createElement("div");
-  sheet.className = "ios-sheet";
+function sheetEntries(row: HTMLElement, kind: RowKind): SheetEntry[] {
+  const entries: SheetEntry[] = [];
+  const pushIfExists = (
+    selector: string,
+    label: string,
+    hint?: string,
+    destructive?: boolean
+  ) => {
+    if (pick(row, selector)) entries.push({ label, hint, destructive, selector });
+  };
 
-  const title = document.createElement("div");
-  title.className = "ios-sheet-title";
-  title.textContent = alias;
-  sheet.appendChild(title);
+  if (kind === "account") {
+    pushIfExists("[data-rename-uuid]", "账号设置");
+    pushIfExists("[data-toggle-lightweight-uuid]", "轻量单聊", "省内存");
+    pushIfExists("[data-copy-cookie-uuid]", "复制 Cookie");
+    pushIfExists("[data-reload-uuid]", "强制刷新页面");
+    pushIfExists('[data-move-uuid][data-move-dir="up"]', "上移");
+    pushIfExists('[data-move-uuid][data-move-dir="down"]', "下移");
+    pushIfExists("[data-remove-uuid]", "从本机移除", undefined, true);
+    return entries;
+  }
 
-  for (const action of available) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `ios-sheet-item${action.destructive ? " is-destructive" : ""}`;
-    const label = document.createElement("span");
-    label.textContent = action.label;
-    btn.appendChild(label);
-    if (action.hint) {
-      const hint = document.createElement("span");
-      hint.className = "ios-sheet-hint";
-      hint.textContent = action.hint;
-      btn.appendChild(hint);
+  if (kind === "group") {
+    entries.push({ label: "打开群聊", run: (r) => pressRow(r) });
+    pushIfExists("[data-edit-group-id]", "编辑群成员");
+    entries.push({ label: "复制群名", run: (r) => copyText(rowTitle(r, "")) });
+    pushIfExists("[data-delete-group-id]", "删除群聊", undefined, true);
+    return entries;
+  }
+
+  entries.push({ label: "打开会话", run: (r) => pressRow(r) });
+  entries.push({ label: "复制别名", run: (r) => copyText(rowTitle(r, "")) });
+  pushIfExists("[data-remove-uuid]", "移除账号", "登录态失效时可移除", true);
+  return entries;
+}
+
+function swipeActionDefs(row: HTMLElement, kind: RowKind): SwipeActionDef[] {
+  if (kind === "account") {
+    const defs: SwipeActionDef[] = [];
+    if (pick(row, "[data-rename-uuid]")) {
+      defs.push({ label: "编辑", className: "ios-swipe-edit", selector: "[data-rename-uuid]" });
     }
-    btn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      const target = pick(body, action.selector);
-      closeSheet();
-      target?.click();
-    });
-    sheet.appendChild(btn);
+    if (pick(row, "[data-remove-uuid]")) {
+      defs.push({
+        label: "删除",
+        className: "ios-swipe-delete",
+        selector: "[data-remove-uuid]",
+      });
+    }
+    return defs;
   }
 
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.className = "ios-sheet-cancel";
-  cancel.textContent = "取消";
-  cancel.addEventListener("click", () => closeSheet());
+  if (kind === "group") {
+    const defs: SwipeActionDef[] = [];
+    if (pick(row, "[data-edit-group-id]")) {
+      defs.push({
+        label: "编辑",
+        className: "ios-swipe-edit",
+        selector: "[data-edit-group-id]",
+      });
+    }
+    if (pick(row, "[data-delete-group-id]")) {
+      defs.push({
+        label: "删除",
+        className: "ios-swipe-delete",
+        selector: "[data-delete-group-id]",
+      });
+    }
+    return defs;
+  }
 
-  backdrop.appendChild(sheet);
-  backdrop.appendChild(cancel);
-  backdrop.addEventListener("click", (ev) => {
-    if (ev.target === backdrop) closeSheet();
-  });
-
-  document.body.appendChild(backdrop);
-  sheetEl = backdrop;
+  return [
+    { label: "打开", className: "ios-swipe-edit", run: (r) => pressRow(r) },
+    { label: "复制", className: "ios-swipe-neutral", run: (r) => copyText(rowTitle(r, "")) },
+  ];
 }
 
-function swipeButton(label: string, cls: string, onClick: () => void): HTMLButtonElement {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = cls;
-  btn.textContent = label;
-  btn.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    onClick();
-  });
-  return btn;
+function openRowSheet(row: HTMLElement): void {
+  const kind = (row.dataset.iosKind as RowKind | undefined) ?? "chat";
+  const entries = sheetEntries(row, kind);
+  if (entries.length === 0) return;
+
+  const items: SheetItem[] = entries.map((entry) => ({
+    key: entry.label,
+    label: entry.label,
+    hint: entry.hint,
+    destructive: entry.destructive,
+    onSelect: () => {
+      if (!document.contains(row)) return;
+      if (entry.run) {
+        entry.run(row);
+        return;
+      }
+      if (entry.selector) clickExisting(row, entry.selector);
+    },
+  }));
+
+  const fallback = kind === "account" ? "账号" : kind === "group" ? "群聊" : "会话";
+  openActionSheet({ title: rowTitle(row, fallback), items, anchor: row });
 }
 
-function enhanceAccountRow(row: HTMLElement): void {
+/* ------------------------------------------------------------ 手势引擎 */
+
+function closeRow(row: HTMLElement): void {
+  const body = pick(row, ".ios-swipe-body");
+  if (!body) return;
+  body.classList.remove("is-dragging");
+  body.style.transform = "translateX(0)";
+  row.dataset.iosOpen = "0";
+  if (openRow === row) openRow = null;
+}
+
+function readTranslateX(body: HTMLElement): number {
+  const match = /translateX\((-?[\d.]+)px\)/.exec(body.style.transform);
+  return match ? Number(match[1]) : 0;
+}
+
+function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: number): void {
+  let startX = 0;
+  let startY = 0;
+  let baseX = 0;
+  let active = false;
+  let swiping = false;
+  let longPressTimer = 0;
+  let suppressClickUntil = 0;
+
+  const clearLongPress = () => {
+    if (longPressTimer) {
+      window.clearTimeout(longPressTimer);
+      longPressTimer = 0;
+    }
+  };
+
+  const onDown = (ev: PointerEvent) => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    const target = ev.target as HTMLElement | null;
+    // 行内按钮 / 拖拽手柄 / 「⋯」交给它们自己的逻辑
+    if (target?.closest(INTERACTIVE_SKIP)) return;
+    if (!document.contains(row)) return;
+
+    startX = ev.clientX;
+    startY = ev.clientY;
+    baseX = row.dataset.iosOpen === "1" ? -ACTION_W * actionCount : 0;
+    active = true;
+    swiping = false;
+    clearLongPress();
+    longPressTimer = window.setTimeout(() => {
+      longPressTimer = 0;
+      if (!active || swiping) return;
+      active = false;
+      suppressClickUntil = Date.now() + 400;
+      haptic(10);
+      openRowSheet(row);
+    }, LONG_PRESS_MS);
+  };
+
+  const onMove = (ev: PointerEvent) => {
+    if (!active) return;
+    const dx = ev.clientX - startX;
+    const dy = ev.clientY - startY;
+
+    if (!swiping) {
+      if (Math.abs(dx) > SWIPE_START_PX && Math.abs(dx) > Math.abs(dy) * DIRECTION_LOCK) {
+        if (actionCount === 0) {
+          active = false;
+          clearLongPress();
+          return;
+        }
+        swiping = true;
+        clearLongPress();
+        body.classList.add("is-dragging");
+        if (openRow && openRow !== row) closeRow(openRow);
+      } else if (Math.abs(dy) > LONG_PRESS_CANCEL_PX) {
+        // 竖向优先：放弃本次手势，把滚动交还给页面
+        active = false;
+        clearLongPress();
+        return;
+      }
+      if (!swiping) return;
+    }
+
+    const max = ACTION_W * actionCount;
+    const raw = baseX + dx;
+    let next = raw;
+    if (raw > 0) {
+      // 已闭合还继续右拉：阻尼回弹感
+      next = Math.min(raw * DAMPING, 16);
+    } else if (raw < -max) {
+      next = -max - Math.min((-max - raw) * DAMPING, OVERDRAG_MAX_PX);
+    }
+    body.style.transform = `translateX(${next}px)`;
+  };
+
+  const onUp = () => {
+    clearLongPress();
+    if (!active) return;
+    active = false;
+    body.classList.remove("is-dragging");
+    if (!swiping) return;
+    swiping = false;
+
+    const max = ACTION_W * actionCount;
+    const current = readTranslateX(body);
+    const shouldOpen = current < -max * OPEN_RATIO;
+    body.style.transform = shouldOpen ? `translateX(${-max}px)` : "translateX(0)";
+    row.dataset.iosOpen = shouldOpen ? "1" : "0";
+    if (shouldOpen) {
+      openRow = row;
+      haptic(6);
+    } else if (openRow === row) {
+      openRow = null;
+    }
+    suppressClickUntil = Date.now() + CLICK_SUPPRESS_MS;
+  };
+
+  row.addEventListener("pointerdown", onDown, { passive: true });
+  row.addEventListener("pointermove", onMove, { passive: true });
+  row.addEventListener("pointerup", onUp, { passive: true });
+  row.addEventListener("pointercancel", onUp, { passive: true });
+
+  row.addEventListener(
+    "click",
+    (ev) => {
+      if (bypassClick) return;
+      if (Date.now() < suppressClickUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (row.dataset.iosOpen === "1") {
+        // 已滑出操作时点正文先收起，不切号
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeRow(row);
+      }
+    },
+    true
+  );
+}
+
+/* ------------------------------------------------------------ 增强挂载 */
+
+function enhanceRow(row: HTMLElement): void {
   if (row.dataset.iosRow === "1") return;
-  if (!row.querySelector(".account-header")) return;
+  if (!row.closest(".mobile-shell")) return;
+  // 已经被别的行包进 body 里的节点不要再包一次
+  if (row.parentElement?.closest(".ios-swipe-body")) return;
+
+  let kind: RowKind;
+  if (row.classList.contains("account-row")) kind = "account";
+  else if (row.hasAttribute("data-select-group-id")) kind = "group";
+  else if (row.hasAttribute("data-switch-uuid")) kind = "chat";
+  else return;
+
   row.dataset.iosRow = "1";
+  row.dataset.iosKind = kind;
   row.classList.add("ios-swipe-host");
+
+  const defs = swipeActionDefs(row, kind);
 
   const body = document.createElement("div");
   body.className = "ios-swipe-body";
@@ -173,24 +380,19 @@ function enhanceAccountRow(row: HTMLElement): void {
 
   const actions = document.createElement("div");
   actions.className = "ios-swipe-actions";
-
-  const renameBtn = pick(body, "[data-rename-uuid]");
-  if (renameBtn) {
-    actions.appendChild(
-      swipeButton("编辑", "ios-swipe-edit", () => {
-        closeRow(row);
-        renameBtn.click();
-      })
-    );
-  }
-  const removeBtn = pick(body, "[data-remove-uuid]");
-  if (removeBtn) {
-    actions.appendChild(
-      swipeButton("删除", "ios-swipe-delete", () => {
-        closeRow(row);
-        removeBtn.click();
-      })
-    );
+  for (const def of defs) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = def.className;
+    btn.textContent = def.label;
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+      closeRow(row);
+      if (def.run) def.run(row);
+      else if (def.selector) clickExisting(row, def.selector);
+    });
+    actions.appendChild(btn);
   }
 
   row.appendChild(actions);
@@ -207,123 +409,15 @@ function enhanceAccountRow(row: HTMLElement): void {
     more.addEventListener("click", (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      openSheet(row);
+      openRowSheet(row);
     });
     ops.prepend(more);
   }
 
-  if (actions.childElementCount === 0) {
-    // 没有可用操作时不做滑动，只保留长按
-    body.style.transform = "";
-  }
-
-  installRowGestures(row, body, actions.childElementCount);
+  installRowGestures(row, body, defs.length);
 }
 
-function closeRow(row: HTMLElement): void {
-  const body = row.querySelector<HTMLElement>(".ios-swipe-body");
-  if (!body) return;
-  body.classList.remove("is-dragging");
-  body.style.transform = "translateX(0)";
-  row.dataset.iosOpen = "0";
-}
-
-function installRowGestures(row: HTMLElement, body: HTMLElement, actionCount: number): void {
-  let startX = 0;
-  let startY = 0;
-  let baseX = 0;
-  let dragging = false;
-  let swiping = false;
-  let longPressTimer = 0;
-  let suppressClickUntil = 0;
-
-  const cancelLongPress = () => {
-    if (longPressTimer) {
-      window.clearTimeout(longPressTimer);
-      longPressTimer = 0;
-    }
-  };
-
-  const onDown = (ev: PointerEvent) => {
-    if (ev.pointerType === "mouse" && ev.button !== 0) return;
-    startX = ev.clientX;
-    startY = ev.clientY;
-    baseX = row.dataset.iosOpen === "1" ? -SWIPE_ACTION_W * actionCount : 0;
-    dragging = true;
-    swiping = false;
-    cancelLongPress();
-    longPressTimer = window.setTimeout(() => {
-      if (!dragging || swiping) return;
-      dragging = false;
-      suppressClickUntil = Date.now() + 400;
-      openSheet(row);
-    }, LONG_PRESS_MS);
-  };
-
-  const onMove = (ev: PointerEvent) => {
-    if (!dragging) return;
-    const dx = ev.clientX - startX;
-    const dy = ev.clientY - startY;
-
-    if (!swiping) {
-      if (Math.abs(dx) > SWIPE_START_PX && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        swiping = true;
-        cancelLongPress();
-        body.classList.add("is-dragging");
-      } else if (Math.abs(dy) > SWIPE_START_PX) {
-        // 竖向滚动优先，放弃本次手势
-        cancelLongPress();
-        dragging = false;
-        return;
-      }
-    }
-
-    if (swiping && actionCount > 0) {
-      const max = SWIPE_ACTION_W * actionCount;
-      const next = Math.max(-max, Math.min(0, baseX + dx));
-      body.style.transform = `translateX(${next}px)`;
-    }
-  };
-
-  const onUp = () => {
-    cancelLongPress();
-    if (!dragging) return;
-    dragging = false;
-    body.classList.remove("is-dragging");
-    if (!swiping) return;
-
-    const max = SWIPE_ACTION_W * actionCount;
-    const current = Number(
-      (body.style.transform.match(/translateX\((-?[\d.]+)px\)/) || [])[1] ?? 0
-    );
-    const open = current < -SWIPE_OPEN_PX * Math.max(1, actionCount / 2);
-    body.style.transform = open ? `translateX(${-max}px)` : "translateX(0)";
-    row.dataset.iosOpen = open ? "1" : "0";
-    suppressClickUntil = Date.now() + 320;
-  };
-
-  row.addEventListener("pointerdown", onDown, { passive: true });
-  row.addEventListener("pointermove", onMove, { passive: true });
-  row.addEventListener("pointerup", onUp, { passive: true });
-  row.addEventListener("pointercancel", onUp, { passive: true });
-  row.addEventListener(
-    "click",
-    (ev) => {
-      if (Date.now() < suppressClickUntil) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        return;
-      }
-      if (row.dataset.iosOpen === "1") {
-        // 已滑出操作时，点正文先收起而不是切号
-        ev.preventDefault();
-        ev.stopPropagation();
-        closeRow(row);
-      }
-    },
-    true
-  );
-}
+/* ------------------------------------------------------------ 下拉刷新 */
 
 function ensurePullIndicator(scroller: HTMLElement): HTMLElement {
   const existing = scroller.querySelector<HTMLElement>(".ios-pull-indicator");
@@ -340,6 +434,7 @@ function installPullToRefresh(scroller: HTMLElement): void {
   scroller.dataset.iosPull = "1";
   const indicator = ensurePullIndicator(scroller);
 
+  let startX = 0;
   let startY = 0;
   let pulling = false;
   let distance = 0;
@@ -348,6 +443,7 @@ function installPullToRefresh(scroller: HTMLElement): void {
     "pointerdown",
     (ev: PointerEvent) => {
       if (scroller.scrollTop > 0) return;
+      startX = ev.clientX;
       startY = ev.clientY;
       pulling = true;
       distance = 0;
@@ -364,7 +460,15 @@ function installPullToRefresh(scroller: HTMLElement): void {
         indicator.classList.remove("active");
         return;
       }
-      distance = ev.clientY - startY;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      // 横滑优先：交给行手势，取消下拉
+      if (Math.abs(dx) > Math.abs(dy) * DIRECTION_LOCK && Math.abs(dx) > SWIPE_START_PX) {
+        pulling = false;
+        indicator.classList.remove("active");
+        return;
+      }
+      distance = dy;
       if (distance > 20) indicator.classList.add("active");
     },
     { passive: true }
@@ -390,11 +494,18 @@ function installPullToRefresh(scroller: HTMLElement): void {
   scroller.addEventListener("pointercancel", finish, { passive: true });
 }
 
+/* ------------------------------------------------------------ 入口 */
+
 function enhanceAll(): void {
   if (!isMobileShell()) return;
+  if (openRow && !document.contains(openRow)) openRow = null;
+
   document
-    .querySelectorAll<HTMLElement>(".account-row")
-    .forEach((row) => enhanceAccountRow(row));
+    .querySelectorAll<HTMLElement>(
+      ".mobile-shell .account-row, .mobile-shell [data-select-group-id], .mobile-shell [data-switch-uuid]"
+    )
+    .forEach((row) => enhanceRow(row));
+
   document
     .querySelectorAll<HTMLElement>(".mobile-im-scroll")
     .forEach((el) => installPullToRefresh(el));
@@ -415,6 +526,8 @@ export function installIosGestures(): void {
   schedule();
 
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") closeSheet();
+    if (ev.key !== "Escape") return;
+    closeActionSheet();
+    if (openRow) closeRow(openRow);
   });
 }

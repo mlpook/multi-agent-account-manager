@@ -1,0 +1,581 @@
+/* =============================================================================
+ * overlays.css — 覆盖层：动作表 / modal 底部 sheet / 表单 / 开关 / 按钮 /
+ *                toast / 下拉刷新指示
+ *
+ * 约定：
+ *  1) 覆盖上游元素的规则统一用 .wx-mobile 前缀（.wx-mobile 挂在 mobile-shell
+ *     上，见 main.ts），桌面端完全不受影响；
+ *  2) 只有本层自己创建、且挂在 document.body 上的元素（.ios-sheet-* /
+ *     .ios-toast）保持全局类，因为 body 上没有 .wx-mobile；
+ *  3) 布局只管覆盖层，动效关键帧统一放 motion.css。
+ * ========================================================================== */
+
+/* 兼容别名：上游 ios 层多处使用 --ios-fill-quaternary，但 tokens.css 只定义了
+   --ios-fill-1..4，未定义时背景会退化成透明。这里补一条映射（见回报 Lead）。 */
+:root {
+  --ios-fill-quaternary: var(--ios-fill-4);
+}
+
+/* ---------------------------------------------------------------- 基础排版 */
+html,
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--ios-font) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wx-mobile .mobile-search-input {
+  background: transparent;
+  border: none;
+  font-size: 17px;
+  color: var(--ios-label);
+  padding: 0;
+  text-align: left;
+}
+
+.wx-mobile .mobile-search-input::placeholder {
+  color: var(--ios-label-2);
+  text-align: left;
+}
+
+/* 动作表打开时锁掉页面滚动，避免背景跟着滑 */
+body.ios-sheet-open {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ 按钮 */
+.wx-mobile .btn,
+.wx-mobile button.btn,
+.wx-mobile .wx-pill-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: none;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: var(--ios-fill-quaternary);
+  color: var(--primary);
+  transition: transform 0.12s var(--ios-ease), background-color 0.12s var(--ios-ease),
+    opacity 0.12s var(--ios-ease);
+}
+
+.wx-mobile .btn.primary,
+.wx-mobile button.btn.primary,
+.wx-mobile .wx-pill-btn.primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.wx-mobile .btn.primary:active,
+.wx-mobile .wx-pill-btn.primary:active {
+  background: var(--primary-hover);
+}
+
+.wx-mobile .btn:active,
+.wx-mobile .wx-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.wx-mobile .btn:disabled,
+.wx-mobile .wx-pill-btn:disabled {
+  opacity: 0.45;
+}
+
+.wx-mobile .btn.danger {
+  background: var(--danger-soft);
+  color: var(--ios-red);
+}
+
+.wx-mobile .btn.danger-outline {
+  background: var(--danger-soft);
+  border: none;
+  color: var(--ios-red);
+}
+
+.wx-mobile .mini-btn,
+.wx-mobile .btn.mini-test-btn {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ios-fill-3);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wx-mobile .mini-btn:active,
+.wx-mobile .btn.mini-test-btn:active {
+  transform: scale(0.97);
+}
+
+.wx-mobile .im-empty-actions .btn {
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------- modal → 底部 sheet */
+/* 全屏直聊面板（.direct-fullscreen-overlay）是另一套布局，必须排除 */
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(6px) saturate(160%);
+  backdrop-filter: blur(6px) saturate(160%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay).animate-in {
+  animation: ios-fade-in 0.22s var(--ios-ease);
+}
+
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) .modal-card {
+  width: 100%;
+  max-width: 100%;
+  max-height: 88vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 max(10px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: none;
+  border-radius: 20px 20px 0 0;
+  background: var(--ios-card-bg);
+  box-shadow: 0 -1px 0 var(--ios-separator-thin);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  animation: ios-sheet-up 0.26s var(--ios-ease);
+}
+
+/* 卡片自带上限的（设置面板等）继续按自己的内部滚动工作 */
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) .modal-card.settings-modal-card,
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) .modal-card.dashboard-modal-card {
+  max-height: 88vh;
+  overflow: hidden;
+}
+
+.wx-mobile .inline-modal .modal-title,
+.wx-mobile .inline-modal .modal-header,
+.wx-mobile .inline-modal .modal-card > h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ios-card-bg);
+  padding: 16px 16px 12px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--ios-label);
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+}
+
+.wx-mobile .inline-modal .modal-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ios-label-2);
+}
+
+.wx-mobile .inline-modal .modal-body {
+  min-height: 0;
+  padding: 14px 16px;
+}
+
+.wx-mobile .inline-modal .modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--ios-card-bg);
+  border-top: 0.5px solid var(--ios-separator-thin);
+}
+
+.wx-mobile .inline-modal .modal-footer .btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  border-radius: 12px;
+}
+
+.wx-mobile .inline-modal .modal-footer-left {
+  margin-right: auto;
+}
+
+/* ----------------------------------------------------------- 表单与输入控件 */
+.wx-mobile input[type="text"],
+.wx-mobile input[type="password"],
+.wx-mobile input[type="number"],
+.wx-mobile input[type="email"],
+.wx-mobile input[type="search"],
+.wx-mobile input[type="url"],
+.wx-mobile input[type="tel"],
+.wx-mobile input:not([type]),
+.wx-mobile textarea,
+.wx-mobile select,
+.wx-mobile .modal-input,
+.wx-mobile .setting-select {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--ios-radius-field);
+  background: var(--ios-fill-3);
+  color: var(--ios-label);
+  font-size: 17px;
+  line-height: 1.3;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: box-shadow 0.16s var(--ios-ease), background-color 0.16s var(--ios-ease);
+}
+
+.wx-mobile textarea {
+  min-height: 88px;
+  resize: none;
+}
+
+.wx-mobile input::placeholder,
+.wx-mobile textarea::placeholder,
+.wx-mobile .modal-input::placeholder {
+  color: var(--ios-label-3);
+}
+
+.wx-mobile input:focus,
+.wx-mobile textarea:focus,
+.wx-mobile select:focus,
+.wx-mobile .modal-input:focus {
+  outline: none;
+  background: var(--ios-fill-3);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.25);
+}
+
+.wx-mobile .modal-input:focus {
+  border: none;
+}
+
+.wx-mobile .modal-hint {
+  margin-top: -2px;
+  font-size: 12px;
+  color: var(--ios-label-3);
+}
+
+/* 分组表单单元格：跟「我」页 .me-cell 同一套视觉 */
+.wx-mobile .setting-row {
+  padding: 12px 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ios-fill-4);
+  gap: 12px;
+}
+
+.wx-mobile .setting-row:active {
+  background: var(--ios-card-press);
+}
+
+.wx-mobile .setting-label {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ios-label);
+}
+
+.wx-mobile .modal-card .setting-row + .setting-row {
+  margin-top: 1px;
+}
+
+.wx-mobile .modal-check-row {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ios-label);
+  gap: 12px;
+}
+
+/* --------------------------------------------- iOS 开关（51×31，纯 CSS 滑块） */
+/* 上游实际类名：.setting-checkbox / .sync-relay-toggle input / .modal-check-row
+   input，另有裸 input[type=checkbox]。滑块用 radial-gradient 画（WebKit 对
+   input::after 支持不稳定），勾选时背景转 --ios-green。 */
+.wx-mobile input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  background-color: var(--ios-fill-2);
+  background-image: radial-gradient(
+    circle at center,
+    #ffffff 0,
+    #ffffff 12.5px,
+    rgba(0, 0, 0, 0.04) 13px,
+    rgba(0, 0, 0, 0) 13.5px
+  );
+  background-repeat: no-repeat;
+  background-position: 3px 50%;
+  background-size: 26px 26px;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04) inset;
+  cursor: pointer;
+  transition: background-position 0.24s var(--ios-ease),
+    background-color 0.24s var(--ios-ease), opacity 0.16s var(--ios-ease);
+}
+
+.wx-mobile input[type="checkbox"]:checked {
+  background-color: var(--ios-green);
+  background-position: calc(100% - 3px) 50%;
+}
+
+.wx-mobile input[type="checkbox"]:active {
+  opacity: 0.85;
+}
+
+.wx-mobile input[type="checkbox"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.wx-mobile input[type="checkbox"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.25);
+}
+
+/* 多选清单里的 checkbox（同步账号选择等）在开关里已经统一，这里只修行内间距 */
+.wx-mobile .sync-account-pick-item,
+.wx-mobile .sync-relay-toggle {
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ios-label);
+}
+
+/* --------------------------------------------------- 空白态与提示 */
+.wx-mobile .empty-list {
+  color: var(--ios-label-2);
+  font-size: 15px;
+  gap: 8px;
+  padding: 48px 24px;
+}
+
+/* =========================================================================
+ * 动作表（长按 / 「⋯」打开的上下文菜单）
+ * ====================================================================== */
+.ios-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(6px) saturate(160%);
+  backdrop-filter: blur(6px) saturate(160%);
+  animation: ios-fade-in 0.22s var(--ios-ease);
+}
+
+.ios-sheet-backdrop.is-closing {
+  animation: ios-fade-out 0.18s var(--ios-ease) forwards;
+}
+
+.ios-sheet-backdrop.is-closing .ios-sheet {
+  animation: ios-sheet-down 0.18s var(--ios-ease) forwards;
+}
+
+.ios-sheet {
+  width: 100%;
+  background: var(--ios-card-bg);
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  box-shadow: 0 -1px 0 var(--ios-separator-thin);
+  animation: ios-sheet-up 260ms var(--ios-ease);
+}
+
+/* 从行位置展开（长按某一行时的上下文菜单） */
+.ios-sheet-backdrop.from-anchor .ios-sheet {
+  transform-origin: center calc(100% - var(--ios-anchor-y, 0px));
+  animation-name: ios-sheet-anchor-in;
+  animation-duration: 280ms;
+}
+
+/* 抓手 */
+.ios-sheet-grabber {
+  width: 36px;
+  height: 5px;
+  margin: 6px auto 2px;
+  border-radius: 3px;
+  background: rgba(60, 60, 67, 0.3);
+  flex: 0 0 auto;
+}
+
+.ios-sheet-title {
+  padding: 10px 16px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--ios-label-2);
+  border-bottom: 0.5px solid var(--ios-separator-thin);
+  word-break: break-word;
+}
+
+.ios-sheet-items {
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.ios-sheet-item {
+  position: relative;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: none;
+  border-radius: 0;
+  background: var(--ios-card-bg);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--primary);
+  text-align: left;
+  transition: background-color 0.12s var(--ios-ease);
+}
+
+.ios-sheet-item + .ios-sheet-item::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 0.5px;
+  background: var(--ios-separator-thin);
+}
+
+.ios-sheet-item:active {
+  background: var(--ios-card-press);
+}
+
+.ios-sheet-item:disabled {
+  color: var(--ios-label-3);
+  opacity: 0.7;
+}
+
+.ios-sheet-item .ios-sheet-hint {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--ios-label-3);
+}
+
+.ios-sheet-item.is-destructive {
+  color: var(--ios-red);
+}
+
+/* 取消：独立块、圆角 14、与动作组间距 8px */
+.ios-sheet-cancel {
+  width: calc(100% - 16px);
+  margin: 8px auto 0;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--ios-card-bg);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--primary);
+  transition: background-color 0.12s var(--ios-ease);
+  animation: ios-fade-in-up 0.26s var(--ios-ease);
+}
+
+.ios-sheet-cancel:active {
+  background: var(--ios-card-press);
+}
+
+/* --------------------------------------------------------- 下拉刷新指示器 */
+.ios-pull-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  color: var(--ios-label-2);
+  font-size: 13px;
+  font-weight: 400;
+  transition: height 0.22s var(--ios-ease), opacity 0.18s var(--ios-ease);
+}
+
+.ios-pull-indicator.active {
+  height: 44px;
+  opacity: 1;
+}
+
+.ios-pull-spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  border: 2px solid var(--ios-separator-thin);
+  border-top-color: var(--primary);
+  animation: ios-spin 0.8s linear infinite;
+}
+
+/* ------------------------------------------------------- 轻量提示（toast） */
+.ios-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  z-index: 9500;
+  max-width: 78vw;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.2s var(--ios-ease), transform 0.2s var(--ios-ease);
+  pointer-events: none;
+}
+
+.ios-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ------------------------------------------------------------------ 暗色 */
+:root[data-theme="dark"] .ios-sheet-grabber {
+  background: rgba(235, 235, 245, 0.3);
+}
+
+:root[data-theme="dark"] .wx-mobile input[type="checkbox"] {
+  background-color: var(--ios-fill-1);
+}
+
+:root[data-theme="dark"] .wx-mobile input[type="checkbox"]:checked {
+  background-color: #30d158;
+}
