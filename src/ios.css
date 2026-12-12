@@ -512,13 +512,13 @@ body {
 }
 
 /* 移动端只留一个「⋯」，其余动作走左滑 / 长按动作表，避免挤压账号名 */
-.mobile-shell .account-row .row-ops > .action-icon-btn,
-.mobile-shell .account-row .row-ops > .reorder-stack,
-.mobile-shell .account-row .row-ops > .mob-drag-handle {
+.wx-mobile .account-row.ios-swipe-host .row-ops > .action-icon-btn,
+.wx-mobile .account-row.ios-swipe-host .row-ops > .reorder-stack,
+.wx-mobile .account-row.ios-swipe-host .row-ops > .mob-drag-handle {
   display: none;
 }
 
-.mobile-shell .account-row .row-ops > .ios-more-btn {
+.wx-mobile .account-row.ios-swipe-host .row-ops > .ios-more-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
