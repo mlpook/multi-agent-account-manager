@@ -18,6 +18,8 @@ function localizeAccountAlias(alias: string | null | undefined): string {
   return clean === "已登录账号" ? t("已登录账号") : (alias ?? "");
 }
 import "./styles.css";
+import "./ios.css";
+import { installIosGestures } from "./ios-gestures";
 import type {
   AccountKey,
   AccountRecord,
@@ -21768,3 +21770,4 @@ function bindImChannelEvents(): void {
   };
 
 void bootstrap();
+installIosGestures();
